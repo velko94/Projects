@@ -1,0 +1,32 @@
+# Terraform formatting and validation workflow triggered on pushes and pull requests targeting the ACC branch
+
+name: Terraform_ACC
+
+on:
+  push:
+    branches: [ "ACC" ]
+  pull_request:
+    branches: [ "ACC" ]
+
+jobs:
+  terraform-check:
+    name: terraform_acc_check
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./irrigation-api/irrigation-api/infra
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform fmt check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform init & validate
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
