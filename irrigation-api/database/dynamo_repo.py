@@ -5,12 +5,15 @@ Handles serverless user persistence and irrigation zone management for AWS deplo
 
 import os
 import time
+from decimal import Decimal
 
 import boto3
 from boto3.dynamodb.conditions import Attr
 from fastapi import HTTPException
 
 from database.base import BaseUserRepository, BaseZoneRepository
+
+MAX_ZONES = 30
 
 
 class DynamoUserRepository(BaseUserRepository):
@@ -32,12 +35,7 @@ class DynamoUserRepository(BaseUserRepository):
 
     def create_user(self, username: str, hashed_pwd: str):
         """Persists a new user record into the DynamoDB users table."""
-        self.table.put_item(
-            Item={
-                "username": username,
-                "user_password": str(hashed_pwd)
-            }
-        )
+        self.table.put_item(Item={"username": username, "user_password": str(hashed_pwd)})
         return True
 
 
@@ -49,6 +47,36 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
         region = os.getenv("AWS_REGION", "eu-central-1")
         dynamodb = boto3.resource("dynamodb", region_name=region)
         self.table = dynamodb.Table(table_name)
+
+    def _trim_old_zones(self, max_zones: int = MAX_ZONES) -> None:
+        """Keeps only the latest `max_zones` records and deletes older ones."""
+        response = self.table.scan(ProjectionExpression="zone_id, created_at")
+        items = response.get("Items", [])
+
+        while "LastEvaluatedKey" in response:
+            response = self.table.scan(
+                ProjectionExpression="zone_id, created_at",
+                ExclusiveStartKey=response["LastEvaluatedKey"],
+            )
+            items.extend(response.get("Items", []))
+
+        if len(items) <= max_zones:
+            return
+
+        # Sort descending by created_at first, falling back to zone_id (millisecond timestamp)
+        items.sort(
+            key=lambda x: (
+                float(x.get("created_at") or x.get("zone_id") or 0),
+                float(x.get("zone_id") or 0),
+            ),
+            reverse=True,
+        )
+        items_to_delete = items[max_zones:]
+
+        with self.table.batch_writer() as batch:
+            for item in items_to_delete:
+                if "zone_id" in item:
+                    batch.delete_item(Key={"zone_id": int(item["zone_id"])})
 
     def get_all_zones(self) -> dict:
         """Scans and retrieves all irrigation zones (fallback), returning them mapped by their zone IDs."""
@@ -62,15 +90,13 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
                 "name": item.get("name"),
                 "status": item.get("status", "off"),
                 "last_watered": item.get("last_watered", "Never"),
-                "last_watered_duration": item.get("last_watered_duration", "00:00")
+                "last_watered_duration": item.get("last_watered_duration", "00:00"),
             }
         return zones_dict
 
     def get_zones_by_user(self, owner: str) -> dict:
         """Retrieves irrigation zones strictly for a specific user using a filter."""
-        response = self.table.scan(
-            FilterExpression=Attr('owner').eq(owner)
-        )
+        response = self.table.scan(FilterExpression=Attr("owner").eq(owner))
         items = response.get("Items", [])
 
         zones_dict = {}
@@ -80,7 +106,7 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
                 "name": item.get("name"),
                 "status": item.get("status", "off"),
                 "last_watered": item.get("last_watered", "Never"),
-                "last_watered_duration": item.get("last_watered_duration", "00:00")
+                "last_watered_duration": item.get("last_watered_duration", "00:00"),
             }
         return zones_dict
 
@@ -110,7 +136,7 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
                 Key={"zone_id": zone_id},
                 UpdateExpression="SET #st = :s, started_at = :sa",
                 ExpressionAttributeNames={"#st": "status"},
-                ExpressionAttributeValues={":s": new_status, ":sa": started_at}
+                ExpressionAttributeValues={":s": new_status, ":sa": started_at},
             )
         else:
             new_status = "off"
@@ -139,19 +165,14 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
                 Key={"zone_id": zone_id},
                 UpdateExpression="SET #st = :s, last_watered = :w, last_watered_duration = :d, started_at = :sa",
                 ExpressionAttributeNames={"#st": "status"},
-                ExpressionAttributeValues={
-                    ":s": new_status,
-                    ":w": new_watered,
-                    ":d": duration,
-                    ":sa": None
-                }
+                ExpressionAttributeValues={":s": new_status, ":w": new_watered, ":d": duration, ":sa": None},
             )
 
         return {
             "name": item.get("name"),
             "status": new_status,
             "last_watered": new_watered,
-            "last_watered_duration": duration
+            "last_watered_duration": duration,
         }
 
     def add_zone(self, name: str, owner: str = "default_user") -> dict:
@@ -164,7 +185,8 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
             if z_data["name"] == name:
                 raise HTTPException(status_code=400, detail="A zone with this name already exists!")
 
-        zone_id = int(time.time() * 1000)
+        now_ms = int(time.time() * 1000)
+        zone_id = now_ms
 
         new_item = {
             "zone_id": zone_id,
@@ -173,18 +195,14 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
             "status": "off",
             "last_watered": "Never",
             "last_watered_duration": "00:00",
-            "started_at": None
+            "started_at": None,
+            "created_at": Decimal(str(time.time())),
         }
 
         self.table.put_item(Item=new_item)
+        self._trim_old_zones(max_zones=MAX_ZONES)
 
-        return {
-            "id": zone_id,
-            "name": name,
-            "status": "off",
-            "last_watered": "Never",
-            "last_watered_duration": "00:00"
-        }
+        return {"id": zone_id, "name": name, "status": "off", "last_watered": "Never", "last_watered_duration": "00:00"}
 
     def delete_zone(self, zone_id: int, owner: str = None) -> bool:  # type: ignore
         """Deletes an irrigation zone by its ID and owner from DynamoDB."""

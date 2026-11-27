@@ -3,6 +3,7 @@ Main application entry point for the Smart Irrigation API.
 Handles FastAPI app initialization, middleware, rate limiting, exception handlers,
 database lifespan events, and AWS Lambda integration.
 """
+
 import os
 from contextlib import asynccontextmanager
 
@@ -23,9 +24,9 @@ from routers import auth, zones
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     """
-        Manages application startup and shutdown events.
-        Automatically initializes the database tables on startup.
-        """
+    Manages application startup and shutdown events.
+    Automatically initializes the database tables on startup.
+    """
     try:
         init_db()
         print("Database is initiated successfully and working ")
@@ -33,11 +34,12 @@ async def lifespan(_: FastAPI):
         print(f"Error initializing the DB {e}")
     yield
 
+
 # Initialize FastAPI application with dynamic titles and root paths based on environment
 app = FastAPI(
     title="Smart Irrigation API (Cloud - AWS)" if IS_AWS_LAMBDA else "Smart Irrigation API (Local - Docker)",
     root_path="/PROD/smart-irrigation-api" if IS_AWS_LAMBDA else "",
-    lifespan=lifespan
+    lifespan=lifespan,
 )
 
 # Configure CORS policies
@@ -53,30 +55,33 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
-    max_age=3600
+    max_age=3600,
 )
 
 # Initialize Rate Limiter based on client IP address
 limiter = Limiter(key_func=get_remote_address, default_limits=["10/minute"])
-app.state.limiter = limiter # type: ignore
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler) #type:ignore
+app.state.limiter = limiter  # type: ignore
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type:ignore
 
 
 """
 Custom exception handler for validation errors.
 Cleans up error details by removing raw input objects for a cleaner response.
 """
+
+
 @app.exception_handler(RequestValidationError)
 async def custom_validation_exception_handler(_request: Request, exc: RequestValidationError):
     cleaned_errors = []
     for err in exc.errors():
         err_dict = dict(err)
-        err_dict.pop("input", None) # type: ignore
+        err_dict.pop("input", None)  # type: ignore
         cleaned_errors.append(err_dict)
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
         content={"detail": cleaned_errors},
     )
+
 
 # Register API route modules
 app.include_router(auth.router)
@@ -85,12 +90,10 @@ app.include_router(zones.router)
 
 asgi_handler = Mangum(app)
 
+
 def handler(event, context):
     """
-        AWS Lambda handler function using Mangum adapter.
-        Translates AWS API Gateway events to ASGI for FastAPI execution.
-        """
+    AWS Lambda handler function using Mangum adapter.
+    Translates AWS API Gateway events to ASGI for FastAPI execution.
+    """
     return asgi_handler(event, context)
-
-
-

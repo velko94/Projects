@@ -31,7 +31,7 @@ class BaseZoneRepository(ABC):
         """Retrieves all irrigation zones."""
 
     @abstractmethod
-    def toggle_zone(self, zone_id: int, event_time: str, owner: str = None) -> dict: # type: ignore
+    def toggle_zone(self, zone_id: int, event_time: str, owner: str = None) -> dict:  # type: ignore
         """Toggles the status of a specific zone."""
 
     @abstractmethod
@@ -39,5 +39,5 @@ class BaseZoneRepository(ABC):
         """Creates a new irrigation zone."""
 
     @abstractmethod
-    def delete_zone(self, zone_id: int, owner: str = None) -> bool: # type: ignore
+    def delete_zone(self, zone_id: int, owner: str = None) -> bool:  # type: ignore
         """Deletes an irrigation zone by its ID."""

@@ -5,8 +5,9 @@ __pycache__/
 .venv/
 venv/
 ENV/
-.env
-aws_deploy/
+infra/.env
+
+infra/aws_deploy/
 *.zip
 frontend/config.js
 requirements_lambda.tmp
@@ -21,4 +22,4 @@ requirements_lambda.tmp
 .aws-sam/
 *.tfvars
 terraform.tfvars
-*.tfstate.*
+*.tfstate*

@@ -12,7 +12,7 @@ find . -type d -name "__pycache__" -exec rm -rf {} +
 find . -name "*.pyc" -delete
 
 # Install AWS-compatible dependencies into the package directory, excluding local/unsupported libraries
-grep -vE "^(psycopg2|sqlalchemy|boto3|uvicorn|pytest|httpx)" requirements.txt > requirements_lambda.tmp
+grep -vE "^(psycopg2|sqlalchemy|boto3|uvicorn|pytest|httpx)" ../requirements.txt > requirements_lambda.tmp
 pip install --platform manylinux2014_x86_64 --target aws_deploy/package --implementation cp --python-version 3.11 --only-binary=:all: -r requirements_lambda.tmp
 rm requirements_lambda.tmp
 

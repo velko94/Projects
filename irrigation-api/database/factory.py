@@ -17,6 +17,7 @@ def init_db() -> None:
         if table is not None:
             table.load()
 
+
 def get_db_type() -> str:
     """Determines which database backend to use based on environment configuration."""
     db_type = os.getenv("DB_TYPE", "").lower()
@@ -26,6 +27,7 @@ def get_db_type() -> str:
     # Default to DynamoDB if running on AWS Lambda, otherwise fall back to PostgreSQL
     return "dynamo" if IS_AWS_LAMBDA else "postgres"
 
+
 def get_user_repository() -> BaseUserRepository:
     """Factory method to instantiate and return the correct User repository implementation."""
     db_type = get_db_type()
@@ -34,11 +36,13 @@ def get_user_repository() -> BaseUserRepository:
     if db_type == "postgres":
         try:
             from database.postgres_repo import PostgresUserRepository
+
             return PostgresUserRepository()
         except ImportError as e:
             raise RuntimeError("PostgreSQL repository selected, but required dependencies are missing.") from e
     elif db_type == "dynamo":
         from database.dynamo_repo import DynamoUserRepository
+
         return DynamoUserRepository()
     else:
         raise ValueError(f"Unsupported database type: {db_type}")
@@ -52,11 +56,13 @@ def get_zone_repository() -> BaseZoneRepository:
     if db_type == "postgres":
         try:
             from database.postgres_repo import PostgresZoneRepository
+
             return PostgresZoneRepository()
         except ImportError as e:
             raise RuntimeError("PostgreSQL repository selected, but required dependencies are missing.") from e
     elif db_type == "dynamo":
         from database.dynamo_repo import DynamoZoneRepository
-        return DynamoZoneRepository() # type: ignore
+
+        return DynamoZoneRepository()  # type: ignore
     else:
         raise ValueError(f"Unsupported database type: {db_type}")

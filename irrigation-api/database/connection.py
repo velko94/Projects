@@ -31,6 +31,7 @@ Base = declarative_base()
 
 class User(Base):
     """SQLAlchemy model representing a registered system user in PostgreSQL."""
+
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True)

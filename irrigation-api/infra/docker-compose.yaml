@@ -1,6 +1,8 @@
 services:
   irrigation-frontend:
-    build: ./frontend
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
     container_name: irrigation-FE
     ports:
       - "8080:80"
@@ -11,10 +13,9 @@ services:
         limits:
           memory: 256M
 
-
   irrigation-backend:
     build:
-      context: .
+      context: ..
       dockerfile: backend/Dockerfile
     container_name: irrigation-BE
     ports:
@@ -57,5 +58,6 @@ services:
       interval: 3s
       timeout: 5s
       retries: 5
+
 volumes:
   postgres_data: {}

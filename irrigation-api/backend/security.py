@@ -20,14 +20,14 @@ api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
 
 def get_password_encode(raw_password: str) -> str:
     """Hashes a raw password using bcrypt and returns its hex representation."""
-    pwd_bytes = raw_password.encode('utf-8')
+    pwd_bytes = raw_password.encode("utf-8")
     hashed = bcrypt.hashpw(pwd_bytes, bcrypt.gensalt())
     return hashed.hex()
 
 
 def get_password_decode(hashed) -> str:
     """Decodes a bcrypt hashed password bytes object into a string."""
-    decode_pwd = hashed.decode('utf-8')
+    decode_pwd = hashed.decode("utf-8")
     return decode_pwd
 
 
@@ -35,7 +35,7 @@ def check_pwd(raw_password: str, hex_from_db: str) -> bool:
     """Verifies a raw password against a stored hex-encoded bcrypt hash."""
     try:
         hashed_bytes = bytes.fromhex(hex_from_db)
-        return bcrypt.checkpw(raw_password.encode('utf-8'), hashed_bytes)
+        return bcrypt.checkpw(raw_password.encode("utf-8"), hashed_bytes)
     except (ValueError, TypeError):
         return False
 

@@ -37,5 +37,5 @@ def login_user(username_input: str, raw_password: str):
         "access_token": access_token,
         "token_type": "bearer",
         "status": "success",
-        "message": f"Welcome back, {username_input}!"
+        "message": f"Welcome back, {username_input}!",
     }
