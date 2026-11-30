@@ -1,5 +1,5 @@
 ---
-- name: Deploy Irrigation Edge Stack
+- name: Deploy Irrigation Edge Stack (From Git Repo)
   hosts: edge_nodes
   become: true
 
@@ -7,7 +7,7 @@
     repo_url: "https://github.com/velko94/Projects.git"
     repo_branch: "dev"
     repo_dir: "/opt/irrigation-repo"
-    compose_dir: "/opt/irrigation-repo/irrigation-api/irrigation-api/infra"
+    compose_dir: "/opt/irrigation-repo/irrigation-api/infra"
     db_container_name: "irrigation-db"
     db_user: "irrigation_user"
     db_name: "irrigation_db"
