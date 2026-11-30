@@ -1,4 +1,4 @@
-const isLocalHost = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname);
+const isLocalHost = ["localhost", "127.0.0.1", "0.0.0.0 , your_VM_ip_address"].includes(window.location.hostname);
 
 window.APP_CONFIG = {
     API_URL: isLocalHost

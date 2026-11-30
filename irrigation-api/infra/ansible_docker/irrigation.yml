@@ -5,7 +5,7 @@
 
   vars:
     repo_url: "https://github.com/velko94/Projects.git"
-    repo_branch: "ACC"
+    repo_branch: "dev"
     repo_dir: "/opt/irrigation-repo"
     compose_dir: "/opt/irrigation-repo/irrigation-api/irrigation-api/infra"
     db_container_name: "irrigation-db"
@@ -22,6 +22,8 @@
         name:
           - ca-certificates
           - curl
+          - cron
+          - git
           - gnupg
         state: present
         update_cache: true
@@ -33,6 +35,7 @@
           - ca-certificates
           - curl
           - dnf-plugins-core
+          - git
         state: present
       when: ansible_facts["os_family"] == "RedHat"
 
@@ -69,7 +72,9 @@
           - docker-compose-plugin
         state: present
         update_cache: true
-      when: ansible_facts["os_family"] == "Debian"
+      when:
+        - ansible_facts["os_family"] == "Debian"
+        - not ansible_check_mode
 
     - name: Add Docker RPM repository (Fedora/RHEL)
       ansible.builtin.command:
@@ -97,12 +102,16 @@
         name: docker
         state: started
         enabled: true
+      when:
+        - ansible_facts["service_mgr"] == "systemd"
+        - not ansible_check_mode
 
     - name: Add target user to docker group
       ansible.builtin.user:
         name: "{{ ansible_user | default(ansible_facts['env']['SUDO_USER'] | default(ansible_facts['user_id'])) }}"
         groups: docker
         append: true
+      when: not ansible_check_mode
 
     - name: Clone or update application repository
       ansible.builtin.git:
@@ -110,6 +119,12 @@
         dest: "{{ repo_dir }}"
         version: "{{ repo_branch }}"
         force: true
+
+    - name: Ensure compose directory exists
+      ansible.builtin.file:
+        path: "{{ compose_dir }}"
+        state: directory
+        mode: "0755"
 
     - name: Render .env configuration file next to docker-compose.yaml
       ansible.builtin.template:
@@ -120,9 +135,10 @@
     - name: Start application stack with Docker Compose
       ansible.builtin.command:
         cmd: docker compose up -d --build
-        chdir: {compose_dir}
+        chdir: "{{ compose_dir }}"
       register: compose_output
       changed_when: "'Started' in compose_output.stderr or 'Created' in compose_output.stderr"
+      when: not ansible_check_mode
 
     - name: Schedule periodic database cleanup every 4 hours
       ansible.builtin.cron:

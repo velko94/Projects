@@ -4,6 +4,8 @@ services:
       context: ../frontend
       dockerfile: Dockerfile
     container_name: irrigation-FE
+    environment:
+      - API_URL=${API_URL}
     ports:
       - "8080:80"
     depends_on:
