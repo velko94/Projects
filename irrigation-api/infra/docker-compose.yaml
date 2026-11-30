@@ -2,7 +2,7 @@ services:
   irrigation-frontend:
     build:
       context: ../frontend
-      dockerfile: Dockerfile
+      dockerfile: dockerfile
     container_name: irrigation-FE
     environment:
       - API_URL=${API_URL}
