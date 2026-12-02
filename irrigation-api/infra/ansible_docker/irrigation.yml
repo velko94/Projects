@@ -5,7 +5,7 @@
 
   vars:
     repo_url: "https://github.com/velko94/Projects.git"
-    repo_branch: "dev"
+    repo_branch: "master"
     repo_dir: "/opt/irrigation-repo"
     compose_dir: "/opt/irrigation-repo/irrigation-api/infra"
     db_container_name: "irrigation-db"
