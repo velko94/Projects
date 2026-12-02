@@ -8,42 +8,39 @@ Unit tests for irrigation zone management logic:
 
 import pytest
 from fastapi import HTTPException
-
 from database.base import BaseZoneRepository
 
 
-class InMemoryZoneRepository(BaseZoneRepository):  # type: ignore
+class InMemoryZoneRepository(BaseZoneRepository): # type: ignore
     """In-memory mock repository for testing zone operations without a real database."""
 
     def __init__(self):
         # Pre-populate with a couple of mock zones for testing
         self.storage = {
             1: {"name": "Greenhouse Zone", "owner": "default_user", "status": "off", "last_watered": "Never"},
-            2: {
-                "name": "Lawn Sprinklers",
-                "owner": "default_user",
-                "status": "on",
-                "last_watered": "2026-06-01 10:00:00",
-            },
+            2: {"name": "Lawn Sprinklers", "owner": "default_user", "status": "on", "last_watered": "2026-06-01 10:00:00"}
         }
         self.next_id = 3
 
     def get_zones_by_user(self, owner: str) -> dict:
         """Retrieves irrigation zones for a specific user."""
-        return {z_id: data for z_id, data in self.storage.items() if data.get("owner") == owner}
+        return {
+            z_id: data for z_id, data in self.storage.items()
+            if data.get("owner") == owner
+        }
 
-    def get_all_zones(self) -> dict:  # type: ignore
+    def get_all_zones(self) -> dict: # type: ignore
         """Retrieves all zones from in-memory storage."""
         return self.storage
 
-    def toggle_zone(self, zone_id: int, event_time: str, owner: str = None) -> dict:  # type: ignore
+    def toggle_zone(self, zone_id: int, event_time: str, owner: str = None) -> dict: # type: ignore
         """Toggles zone status and updates last watered time if turned 'on'."""
         if zone_id not in self.storage:
-            return None  # type: ignore
+            return None # type: ignore
 
         zone = self.storage[zone_id]
         if owner and zone.get("owner") != owner:
-            return None  # type: ignore
+            return None # type: ignore
 
         if zone["status"] == "off":
             zone["status"] = "on"
@@ -53,7 +50,7 @@ class InMemoryZoneRepository(BaseZoneRepository):  # type: ignore
 
         return zone
 
-    def add_zone(self, name: str, owner: str = "default_user") -> dict:  # type: ignore
+    def add_zone(self, name: str, owner: str = "default_user") -> dict: # type: ignore
         """Adds a new zone if the name is unique."""
         for z in self.storage.values():
             if z["name"] == name and z.get("owner") == owner:
@@ -62,11 +59,17 @@ class InMemoryZoneRepository(BaseZoneRepository):  # type: ignore
         new_id = self.next_id
         self.next_id += 1
 
-        new_zone = {"id": new_id, "name": name, "owner": owner, "status": "off", "last_watered": "Never"}
-        self.storage[new_id] = new_zone  # type: ignore
+        new_zone = {
+            "id": new_id,
+            "name": name,
+            "owner": owner,
+            "status": "off",
+            "last_watered": "Never"
+        }
+        self.storage[new_id] = new_zone # type: ignore
         return new_zone
 
-    def delete_zone(self, zone_id: int, owner: str = None) -> bool:  # type: ignore
+    def delete_zone(self, zone_id: int, owner: str = None) -> bool: # type: ignore
         """Deletes a zone by ID if it exists."""
         if zone_id in self.storage:
             if owner and self.storage[zone_id].get("owner") != owner:
@@ -79,7 +82,7 @@ class InMemoryZoneRepository(BaseZoneRepository):  # type: ignore
 @pytest.fixture(autouse=True)
 def override_zone_repository(monkeypatch):
     """Fixture to inject the in-memory zone mock repository."""
-    mock_zone_repo = InMemoryZoneRepository()  # type: ignore
+    mock_zone_repo = InMemoryZoneRepository() # type: ignore
     monkeypatch.setattr("database.factory.get_zone_repository", lambda: mock_zone_repo)
     monkeypatch.setattr("routers.zones.get_zone_repository", lambda: mock_zone_repo)
     return mock_zone_repo
@@ -87,7 +90,7 @@ def override_zone_repository(monkeypatch):
 
 def test_get_all_zones():
     """Test 1: Successfully retrieves all pre-configured zones."""
-    repo = InMemoryZoneRepository()  # type: ignore
+    repo = InMemoryZoneRepository() # type: ignore
     zones = repo.get_all_zones()
 
     assert len(zones) == 2
@@ -97,7 +100,7 @@ def test_get_all_zones():
 
 def test_toggle_zone_state():
     """Test 2: Toggling a zone flips its status and updates the timestamp when activated."""
-    repo = InMemoryZoneRepository()  # type: ignore
+    repo = InMemoryZoneRepository() # type: ignore
     timestamp = "2026-06-06 12:00:00"
 
     # Toggle Zone 1 from 'off' to 'on'
@@ -112,7 +115,7 @@ def test_toggle_zone_state():
 
 def test_add_zone_success_and_duplicate():
     """Test 3: Adding a new zone succeeds, while adding a duplicate name raises HTTP 400."""
-    repo = InMemoryZoneRepository()  # type: ignore
+    repo = InMemoryZoneRepository() # type: ignore
 
     # Add a unique new zone
     new_zone = repo.add_zone("Orchard Section")
@@ -124,12 +127,12 @@ def test_add_zone_success_and_duplicate():
         repo.add_zone("Greenhouse Zone")
 
     assert exc_info.value.status_code == 400
-    assert "already exists" in exc_info.value.detail  # type: ignore
+    assert "already exists" in exc_info.value.detail # type: ignore
 
 
 def test_delete_zone():
     """Test 4: Deleting a zone removes it from storage successfully."""
-    repo = InMemoryZoneRepository()  # type: ignore
+    repo = InMemoryZoneRepository() # type: ignore
 
     # Delete existing zone 2
     success = repo.delete_zone(2)

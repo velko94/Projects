@@ -5,15 +5,13 @@ Unit tests for authentication and JWT security logic:
 3. JWT token generation, valid decoding, and expiration/invalid handling.
 """
 
-from datetime import UTC, datetime, timedelta
-
-import jwt
 import pytest
 from fastapi import HTTPException
-from fastapi.security import HTTPAuthorizationCredentials
-
+from routers.auth import register_user, login_user
 from backend.security import create_access_token, verify_jwt_token
-from routers.auth import login_user, register_user
+from fastapi.security import HTTPAuthorizationCredentials
+from datetime import timedelta, datetime, timezone
+import jwt
 
 
 def test_duplicate_user_registration():
@@ -30,7 +28,7 @@ def test_duplicate_user_registration():
         register_user(username, password)
 
     assert exc_info.value.status_code == 400
-    assert "Wrong username or password" in exc_info.value.detail  # type: ignore
+    assert "Wrong username or password" in exc_info.value.detail # type: ignore
 
 
 def test_different_users_same_password():
@@ -80,10 +78,12 @@ def test_jwt_token_expired_handling():
     username = "expired_user"
 
     # Manually create a token that is already expired (expiration set in the past)
-    expired_payload = {"sub": username, "exp": datetime.now(UTC) - timedelta(minutes=15)}
+    expired_payload = {
+        "sub": username,
+        "exp": datetime.now(timezone.utc) - timedelta(minutes=15)
+    }
 
-    from backend.security import ALGORITHM, SECRET_KEY
-
+    from backend.security import SECRET_KEY, ALGORITHM
     expired_token = jwt.encode(expired_payload, SECRET_KEY, algorithm=ALGORITHM)
 
     credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=expired_token)
@@ -93,7 +93,7 @@ def test_jwt_token_expired_handling():
         verify_jwt_token(credentials)
 
     assert exc_info.value.status_code == 401
-    assert "expired" in exc_info.value.detail.lower()  # type: ignore
+    assert "expired" in exc_info.value.detail.lower() # type: ignore
 
 
 def test_jwt_token_invalid_signature():
@@ -108,4 +108,4 @@ def test_jwt_token_invalid_signature():
         verify_jwt_token(credentials)
 
     assert exc_info.value.status_code == 401
-    assert "validate" in exc_info.value.detail.lower()  # type: ignore
+    assert "validate" in exc_info.value.detail.lower() # type: ignore
