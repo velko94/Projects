@@ -1,0 +1,126 @@
+---
+- name: Deploy Irrigation Edge Stack (Local Test)
+  hosts: edge_nodes
+  become: true
+
+  vars:
+    local_project_dir: "/home/velko/PycharmProjects/Projects/irrigation-api/irrigation-api"
+    staging_dir: "/tmp/irrigation-stage"
+    remote_project_dir: "/opt/irrigation-project"
+    compose_dir: "/opt/irrigation-project/infra"
+    db_container_name: "irrigation-db"
+    db_user: "irrigation_user"
+    db_name: "irrigation_db"
+    db_password: "ChangeMeInVaultOrExtraVars!"
+    irrigation_api_key: "change-me-api-key"
+    cors_origins: "http://localhost:8080"
+    retention_days: 3
+
+  tasks:
+    - name: Ensure Docker service is running and enabled
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+      when:
+        - ansible_facts["service_mgr"] == "systemd"
+        - not ansible_check_mode
+
+    - name: Remove old local staging directory
+      ansible.builtin.file:
+        path: "{{staging_dir}}"
+        state: absent
+      delegate_to: localhost
+      become: false
+
+    - name: Create clean local staging directory
+      ansible.builtin.file:
+        path: "{{staging_dir}}"
+        state: directory
+        mode: "0755"
+      delegate_to: localhost
+      become: false
+
+    - name: Create staging infra and routers directories locally
+      ansible.builtin.file:
+        path: "{{item}}"
+        state: directory
+        mode: "0755"
+      delegate_to: localhost
+      become: false
+      loop:
+        - "{{staging_dir}}/infra"
+        - "{{staging_dir}}/routers"
+
+    - name: Stage only required project parts locally
+      ansible.builtin.copy:
+        src: "{{item.src}}"
+        dest: "{{item.dest}}"
+        mode: preserve
+      delegate_to: localhost
+      become: false
+      loop:
+        - {src: "{{local_project_dir}}/frontend/", dest: "{{staging_dir}}/frontend/"}
+        - {src: "{{local_project_dir}}/backend/", dest: "{{staging_dir}}/backend/"}
+        - {src: "{{local_project_dir}}/database/", dest: "{{staging_dir}}/database/"}
+        - {src: "{{local_project_dir}}/routers/", dest: "{{staging_dir}}/routers/"}
+        - {src: "{{local_project_dir}}/requirements.txt", dest: "{{staging_dir}}/requirements.txt"}
+        - {src: "{{local_project_dir}}/main.py", dest: "{{staging_dir}}/main.py"}
+        - {src: "{{local_project_dir}}/utils.py", dest: "{{staging_dir}}/utils.py"}
+        - {src: "{{local_project_dir}}/infra/docker-compose.yaml", dest: "{{staging_dir}}/infra/docker-compose.yaml"}
+
+    - name: Clean target project directory on VM
+      ansible.builtin.file:
+        path: "{{remote_project_dir}}"
+        state: absent
+
+    - name: Create target project directory on VM
+      ansible.builtin.file:
+        path: "{{remote_project_dir}}"
+        state: directory
+        mode: "0755"
+
+    - name: Copy staged project files to target VM
+      ansible.builtin.copy:
+        src: "{{staging_dir}}/"
+        dest: "{{remote_project_dir}}/"
+        mode: preserve
+
+    - name: Ensure compose directory exists
+      ansible.builtin.file:
+        path: "{{compose_dir}}"
+        state: directory
+        mode: "0755"
+
+    - name: Render .env configuration file next to docker-compose.yaml
+      ansible.builtin.template:
+        src: env.j2
+        dest: "{{compose_dir}}/.env"
+        mode: "0600"
+
+    - name: Stop previous stack to avoid container name conflicts
+      ansible.builtin.command:
+        cmd: docker compose down --remove-orphans || true; docker rm -f irrigation-FE irrigation-BE irrigation-db || true
+        chdir: "{{compose_dir}}"
+      changed_when: false
+      failed_when: false
+
+    - name: Start application stack with Docker Compose
+      ansible.builtin.command:
+        cmd: docker compose up -d --build
+        chdir: "{{compose_dir}}"
+      register: compose_output
+      changed_when: "'Started' in compose_output.stderr or 'Created' in compose_output.stderr"
+      when: not ansible_check_mode
+
+
+    - name: Schedule periodic database cleanup every 4 hours
+      ansible.builtin.cron:
+        name: "Cleanup old irrigation logs from Postgres"
+        minute: "0"
+        hour: "*/4"
+        job: >-
+          docker exec {{db_container_name}}
+          psql -U {{db_user}} -d {{db_name}}
+          -c "DELETE FROM irrigation_logs WHERE created_at < NOW() - INTERVAL '{{retention_days}} days';"
+          >/dev/null 2>&1
