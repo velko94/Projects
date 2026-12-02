@@ -26,3 +26,4 @@ terraform.tfvars
 # to ignore all the logs
 *.log
 infra/ansible_docker/inventory.ini
+
