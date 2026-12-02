@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="a0d4e7ba-8b23-41b3-8910-3dc3ba7fb52e" name="Changes" comment="Merge branch 'merge-dev-into-acc' into pr-acc-update&#10;&#10;# Conflicts:&#10;#&#9;.github/workflows/Irrigation_CI.yml&#10;#&#9;irrigation-api/.gitignore&#10;#&#9;irrigation-api/backend/config.py&#10;#&#9;irrigation-api/backend/security.py&#10;#&#9;irrigation-api/backend/users.py&#10;#&#9;irrigation-api/database/base.py&#10;#&#9;irrigation-api/database/connection.py&#10;#&#9;irrigation-api/database/dynamo_repo.py&#10;#&#9;irrigation-api/database/factory.py&#10;#&#9;irrigation-api/database/postgres_repo.py&#10;#&#9;irrigation-api/frontend/config.example.js&#10;#&#9;irrigation-api/frontend/dockerfile&#10;#&#9;irrigation-api/main.py&#10;#&#9;irrigation-api/routers/auth.py&#10;#&#9;irrigation-api/routers/zones.py&#10;#&#9;irrigation-api/tests/conftest.py&#10;#&#9;irrigation-api/tests/test_api.py&#10;#&#9;irrigation-api/tests/test_auth.py&#10;#&#9;irrigation-api/tests/test_zones.py&#10;#&#9;irrigation-api/utils.py">
+      <change beforePath="$PROJECT_DIR$/irrigation-api/docker-compose.yaml" beforeDir="false" afterPath="$PROJECT_DIR$/irrigation-api/docker-compose.yaml" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;velko94&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/velko94/Projects.git",
+    "accountId": "196e8bbb-f4e5-42cd-b3fa-0c0b774f4eb0"
+  }
+}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 3
+}</component>
+  <component name="ProjectId" id="3JxRduJL6asfdLSSjvkGVAq01IC" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "pr-acc-update",
+    "last_opened_file_path": "/home/velko/PycharmProjects/Projects/irrigation-api",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true"
+  }
+}]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-python-sdk-14705d77f0bb-aa17d162503b-com.jetbrains.pycharm.community.sharedIndexes.bundled-PC-243.25659.43" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="a0d4e7ba-8b23-41b3-8910-3dc3ba7fb52e" name="Changes" comment="" />
+      <created>1790600825124</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1790600825124</updated>
+    </task>
+    <task id="LOCAL-00001" summary="adding postgre to the workflow">
+      <option name="closed" value="true" />
+      <created>1794845131697</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1794845131697</updated>
+    </task>
+    <task id="LOCAL-00002" summary="Fixed the dir's for the CI files">
+      <option name="closed" value="true" />
+      <created>1796208005740</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1796208005740</updated>
+    </task>
+    <task id="LOCAL-00003" summary="fixed the correct path for the run test suite">
+      <option name="closed" value="true" />
+      <created>1796208846282</created>
+      <option name="number" value="00003" />
+      <option name="presentableId" value="LOCAL-00003" />
+      <option name="project" value="LOCAL" />
+      <updated>1796208846282</updated>
+    </task>
+    <option name="localTasksCounter" value="4" />
+    <servers />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="adding postgre to the workflow" />
+    <MESSAGE value="Fixed the dir's for the CI files" />
+    <MESSAGE value="fixed the correct path for the run test suite" />
+    <option name="LAST_COMMIT_MESSAGE" value="fixed the correct path for the run test suite" />
+  </component>
+</project>
