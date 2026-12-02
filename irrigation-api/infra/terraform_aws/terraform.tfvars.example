@@ -1,0 +1,10 @@
+aws_region           = "eu-central-1"
+environment          = "prod"
+project_name         = "smart-irrigation"
+frontend_bucket_name = "your-frontend-bucket-name"
+lambda_zip_path      = "../aws_deploy/lambda.zip"
+
+# [CORS] Allowed browser origins without trailing slashes
+cors_origins = [
+  "http://your-frontend-bucket-name.s3-website.eu-central-1.amazonaws.com"
+]

@@ -4,10 +4,12 @@ Handles database initialization, user persistence, and irrigation zone CRUD oper
 """
 
 from fastapi import HTTPException
-from database.base import BaseUserRepository, BaseZoneRepository
-from sqlalchemy import Column, Integer, String, text,Float
-from database.connection import Base, SessionLocal, User, engine
+from sqlalchemy import Column, DateTime, Float, Integer, String, func, text
 
+from database.base import BaseUserRepository, BaseZoneRepository
+from database.connection import Base, SessionLocal, User
+
+MAX_ZONES = 30
 
 class PostgresUserRepository(BaseUserRepository):
     """Repository handling user data operations against PostgreSQL."""
@@ -25,7 +27,7 @@ class PostgresUserRepository(BaseUserRepository):
         """Creates and persists a new user with a hashed password."""
         db = SessionLocal()
         try:
-            db_user = User(username=username, user_password=hashed_pwd) # type: ignore
+            db_user = User(username=username, user_password=hashed_pwd)  # type: ignore
             db.add(db_user)
             db.commit()
             db.refresh(db_user)
@@ -36,6 +38,7 @@ class PostgresUserRepository(BaseUserRepository):
 
 class ZoneModel(Base):
     """SQLAlchemy model representing an irrigation zone in PostgreSQL."""
+
     __tablename__ = "zones"
 
     id = Column(Integer, primary_key=True, index=True)
@@ -43,8 +46,10 @@ class ZoneModel(Base):
     owner = Column(String, nullable=False)
     status = Column(String, default="off")
     last_watered = Column(String, default="Never")
-    last_watered_duration = Column(String,default="00:00")
+    last_watered_duration = Column(String, default="00:00")
     started_at = Column(Float, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
 
 class PostgresZoneRepository(BaseZoneRepository):
     """Repository handling irrigation zone management and telemetry state in PostgreSQL."""
@@ -54,10 +59,7 @@ class PostgresZoneRepository(BaseZoneRepository):
         db = SessionLocal()
         try:
             zones = db.query(ZoneModel).all()
-            return {
-                z.id: {"name": z.name, "status": z.status, "last_watered": z.last_watered}
-                for z in zones
-            }
+            return {z.id: {"name": z.name, "status": z.status, "last_watered": z.last_watered} for z in zones}
         finally:
             db.close()
 
@@ -71,16 +73,17 @@ class PostgresZoneRepository(BaseZoneRepository):
                     "name": z.name,
                     "status": z.status,
                     "last_watered": z.last_watered,
-                    "last_watered_duration": z.last_watered_duration
+                    "last_watered_duration": z.last_watered_duration,
                 }
                 for z in zones
             }
         finally:
             db.close()
 
-    def toggle_zone(self, zone_id: int, event_time: str, owner: str = None) -> dict: # type: ignore
+    def toggle_zone(self, zone_id: int, event_time: str, owner: str = None) -> dict:  # type: ignore
         """Toggles a zone and automatically calculates running duration based on timestamps."""
         import time
+
         db = SessionLocal()
         try:
             query = db.query(ZoneModel).filter(ZoneModel.id == zone_id)
@@ -89,7 +92,7 @@ class PostgresZoneRepository(BaseZoneRepository):
             zone = query.first()
 
             if not zone:
-                return None # type: ignore
+                return None  # type: ignore
 
             current_time = time.time()
 
@@ -101,19 +104,19 @@ class PostgresZoneRepository(BaseZoneRepository):
                 zone.last_watered = event_time
                 # count the time it worked (covering seconds, minutes, hours, and days)
                 if zone.started_at:
-                        elapsed_seconds = int(current_time - zone.started_at)
-                        days = elapsed_seconds // 86400
-                        hours = (elapsed_seconds % 86400) // 3600
-                        minutes = (elapsed_seconds % 3600) // 60
-                        seconds = elapsed_seconds % 60
-                        if days > 0:
-                            zone.last_watered_duration = f"{days}d {hours}h {minutes}m"
-                        elif hours > 0:
-                            zone.last_watered_duration = f"{hours}h {minutes}m"
-                        elif minutes > 0:
-                            zone.last_watered_duration = f"{minutes}m {seconds}s"
-                        else:
-                            zone.last_watered_duration = f"{seconds}s"
+                    elapsed_seconds = int(current_time - zone.started_at)
+                    days = elapsed_seconds // 86400
+                    hours = (elapsed_seconds % 86400) // 3600
+                    minutes = (elapsed_seconds % 3600) // 60
+                    seconds = elapsed_seconds % 60
+                    if days > 0:
+                        zone.last_watered_duration = f"{days}d {hours}h {minutes}m"
+                    elif hours > 0:
+                        zone.last_watered_duration = f"{hours}h {minutes}m"
+                    elif minutes > 0:
+                        zone.last_watered_duration = f"{minutes}m {seconds}s"
+                    else:
+                        zone.last_watered_duration = f"{seconds}s"
                 else:
                     zone.last_watered_duration = "N/A"
                 zone.started_at = None  # clears the started at
@@ -124,12 +127,10 @@ class PostgresZoneRepository(BaseZoneRepository):
                 "name": zone.name,
                 "status": zone.status,
                 "last_watered": zone.last_watered,
-                "last_watered_duration": zone.last_watered_duration
+                "last_watered_duration": zone.last_watered_duration,
             }
         finally:
             db.close()
-
-
 
     def add_zone(self, name: str, owner: str = "default_user") -> dict:
         """Adds a new irrigation zone linked to the active user."""
@@ -143,20 +144,27 @@ class PostgresZoneRepository(BaseZoneRepository):
                 raise HTTPException(status_code=400, detail="A zone with this name already exists!")
 
             # 3. Създаване на новата зона
-            new_zone = ZoneModel(name=name, owner=owner, status="off", last_watered="Never") # type: ignore
+            new_zone = ZoneModel(name=name, owner=owner, status="off", last_watered="Never")  # type: ignore
             db.add(new_zone)
             db.commit()
+            excess_zones = (
+                db.query(ZoneModel).order_by(ZoneModel.created_at.desc(), ZoneModel.id.desc()).offset(MAX_ZONES).all()
+            )
+            for z in excess_zones:
+                db.delete(z)
+            if excess_zones:
+                db.commit()
             db.refresh(new_zone)
             return {
                 "id": new_zone.id,
                 "name": new_zone.name,
                 "status": new_zone.status,
-                "last_watered": new_zone.last_watered
+                "last_watered": new_zone.last_watered,
             }
         finally:
             db.close()
 
-    def delete_zone(self, zone_id: int, owner: str = None) -> bool: # type: ignore
+    def delete_zone(self, zone_id: int, owner: str = None) -> bool:  # type: ignore
         """Deletes an irrigation zone by its ID and owner."""
         db = SessionLocal()
         try:

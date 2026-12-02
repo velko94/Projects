@@ -3,17 +3,19 @@ Zones router handling irrigation zone management (CRUD), manual toggling,
 sensor telemetry ingestion, and security enforcement (JWT tokens & API Keys).
 """
 
-from fastapi import APIRouter, HTTPException, Depends, Request
-from pydantic import BaseModel
 from datetime import datetime
-import database.factory
-from backend.config import API_KEY, API_KEY_NAME
+
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import APIKeyHeader
+from pydantic import BaseModel
 from slowapi import Limiter
 from slowapi.util import get_remote_address
-from database.factory import get_zone_repository
-from backend.security import verify_jwt_token
+
+import database.factory
 import utils
+from backend.config import API_KEY, API_KEY_NAME
+from backend.security import verify_jwt_token
+from database.factory import get_zone_repository
 
 router = APIRouter(prefix="/api/v1", tags=["Zones"])
 limiter = Limiter(key_func=get_remote_address)
@@ -30,12 +32,14 @@ def verify_api_key(header_key: str = Depends(api_key_header)):
 
 class SensorData(BaseModel):
     """Pydantic model for incoming IoT sensor telemetry data."""
+
     temperature: float
     humidity: float
 
 
 class ZoneCreate(BaseModel):
     """Pydantic model for creating a new irrigation zone."""
+
     name: str
 
 
@@ -50,6 +54,7 @@ def create_zone(zone_data: ZoneCreate, current_user: str = Depends(verify_jwt_to
     """Creates a new irrigation zone linked to the active user."""
     repo = get_zone_repository()
     return repo.add_zone(zone_data.name, owner=current_user)
+
 
 @router.delete("/zones/{zone_id}", dependencies=[Depends(verify_jwt_token)])
 def delete_zone(zone_id: int):
