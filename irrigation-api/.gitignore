@@ -1,21 +1,28 @@
-# Python системни файлове
+# Python system files
 __pycache__/
 *.py[cod]
 *$py.class
 .venv/
 venv/
 ENV/
-.env
-aws_deploy/
+infra/.env
+.idea/
+.idea/*
+infra/aws_deploy/
 *.zip
 frontend/config.js
 requirements_lambda.tmp
-# PyCharm системна папка
-.idea/
-.idea/*
 
-# AWS и Terraform временни файлове (за по-нататък)
+# AWS and Terraform temp files
 .terraform/
 *.tfstate
 *.tfstate.backup
 .aws-sam/
+*.tfvars
+terraform.tfvars
+*.tfstate*
+/infra/ansible_docker/inventory.ini
+
+# to ignore all the logs
+*.log
+infra/ansible_docker/inventory.ini
