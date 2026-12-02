@@ -6,14 +6,12 @@ __pycache__/
 venv/
 ENV/
 infra/.env
-
+.idea/
+.idea/*
 infra/aws_deploy/
 *.zip
 frontend/config.js
 requirements_lambda.tmp
-# PyCharm system dir
-.idea/
-.idea/*
 
 # AWS and Terraform temp files
 .terraform/
@@ -24,3 +22,7 @@ requirements_lambda.tmp
 terraform.tfvars
 *.tfstate*
 /infra/ansible_docker/inventory.ini
+
+# to ignore all the logs
+*.log
+infra/ansible_docker/inventory.ini

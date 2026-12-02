@@ -2,7 +2,7 @@
 set -euo pipefail
 
 VAR_FILE="terraform.tfvars"
-LOG_FILE="Terraform_LOG.txt"
+LOG_FILE="Terraform_LOG.log"
 
 # Truncate previous log and mirror stdout/stderr to both terminal and log file
 : > "$LOG_FILE"
