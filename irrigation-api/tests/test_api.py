@@ -5,6 +5,7 @@ Integration tests for FastAPI application and routers:
 """
 
 from fastapi.testclient import TestClient
+
 from main import app
 
 client = TestClient(app)
@@ -18,12 +19,7 @@ def test_app_startup_and_docs():
 
 def test_register_and_login_api_endpoints():
     """Test full user registration and login flow via FastAPI endpoints."""
-    payload = {
-        "username": "test_user",
-        "password": "StrongPassword123"
-    }
+    payload = {"username": "test_user", "password": "StrongPassword123"}
 
     response = client.post("/api/v1/register", json=payload)
     assert response.status_code in [200, 201, 400]
-
-
