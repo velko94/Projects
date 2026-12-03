@@ -92,3 +92,23 @@ def receive_telemetry(data: SensorData):
         return {"status": "success", "msg": "Soil is dry, consider watering!", "telemetry": data}
     else:
         return {"status": "success", "msg": "Data received successfully.", "telemetry": data}
+
+
+class ZoneRename(BaseModel):
+    """Pydantic model for renaming an existing irrigation zone."""
+
+    name: str
+
+
+@router.patch("/zones/{zone_id}")
+def rename_zone(
+    zone_id: int,
+    zone_data: ZoneRename,
+    current_user: str = Depends(verify_jwt_token),
+):
+    """Renames an existing irrigation zone owned by the authenticated user."""
+    repo = get_zone_repository()
+    updated = repo.rename_zone(zone_id, zone_data.name, owner=current_user)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Zone not found.")
+    return {"message": f"Zone {zone_id} renamed successfully.", "zone": updated}

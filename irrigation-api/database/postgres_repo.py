@@ -180,3 +180,43 @@ class PostgresZoneRepository(BaseZoneRepository):
             return True
         finally:
             db.close()
+
+    def rename_zone(self, zone_id: int, new_name: str, owner: str | None = None) -> dict | None:
+        """Renames an irrigation zone by ID while enforcing owner isolation and unique names."""
+        db = SessionLocal()
+        try:
+            query = db.query(ZoneModel).filter(ZoneModel.id == zone_id)
+            if owner:
+                query = query.filter(ZoneModel.owner == owner)
+            zone = query.first()
+
+            if not zone:
+                return None
+
+            zone_owner = owner or zone.owner
+            duplicate = (
+                db.query(ZoneModel)
+                .filter(
+                    ZoneModel.owner == zone_owner,
+                    ZoneModel.name == new_name,
+                    ZoneModel.id != zone_id,
+                )
+                .first()
+            )
+            if duplicate:
+                raise HTTPException(
+                    status_code=400, detail="A zone with this name already exists!"
+                )
+
+            zone.name = new_name
+            db.commit()
+            db.refresh(zone)
+            return {
+                "id": zone.id,
+                "name": zone.name,
+                "status": zone.status,
+                "last_watered": zone.last_watered,
+                "last_watered_duration": zone.last_watered_duration,
+            }
+        finally:
+            db.close()

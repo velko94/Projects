@@ -221,6 +221,14 @@ async function fetchZones() {
         ];
 
         dummyZones.forEach(zone => renderZoneCard(zone, container, true));
+        const renameBtn = clone.querySelector(".btn-rename-icon");
+    if (isDummy) {
+        if (renameBtn) renameBtn.style.display = "none";
+    } else {
+        if (renameBtn) {
+            renameBtn.onclick = () => openRenameZoneModal(zone.id, zone.name);
+        }
+    }
         return;
     } else {
         showLoggedInView(username);
@@ -246,6 +254,7 @@ function renderZoneCard(zone, container, isDummy = false) {
     const statusEl = clone.querySelector(".zone-status");
     const wateredEl = clone.querySelector(".zone-watered");
     const toggleBtn = clone.querySelector(".btn-toggle");
+    const renameBtn = clone.querySelector(".btn-rename-icon");
     const deleteBtn = clone.querySelector(".btn-delete");
 
     nameEl.textContent = zone.name;
@@ -257,6 +266,7 @@ function renderZoneCard(zone, container, isDummy = false) {
         wateredEl.textContent = `Last watered: ${zone.watered}`;
         toggleBtn.textContent = "Login to control";
         toggleBtn.setAttribute("onclick", "openLoginModal()");
+        if (renameBtn) renameBtn.style.display = "none";
         deleteBtn.style.display = "none";
     } else {
         cardDiv.setAttribute("data-zone-id", zone.id);
@@ -270,6 +280,9 @@ function renderZoneCard(zone, container, isDummy = false) {
         wateredEl.innerHTML = `Last watered: ${lastWatered}<br>Last watering duration: ${duration}`;
 
         toggleBtn.setAttribute("onclick", `toggleZone(${zone.id})`);
+        if (renameBtn) {
+            renameBtn.onclick = () => openRenameZoneModal(zone.id, zone.name);
+        }
         deleteBtn.setAttribute("onclick", `deleteZone(${zone.id})`);
     }
 
@@ -347,5 +360,54 @@ function isTokenExpired(token) {
         return Date.now() >= expirationTime;
     } catch (e) {
         return true;
+    }
+}
+
+let zoneBeingRenamedId = null;
+
+function openRenameZoneModal(zoneId, currentName = "") {
+    zoneBeingRenamedId = zoneId;
+    toggleModal("rename-zone-modal", true);
+    const inputEl = document.getElementById("renameZoneInput");
+    if (inputEl) {
+        inputEl.value = currentName;
+        inputEl.focus();
+    }
+}
+
+function closeRenameZoneModal() {
+    zoneBeingRenamedId = null;
+    toggleModal("rename-zone-modal", false);
+}
+
+async function submitRenameZone() {
+    const inputEl = document.getElementById("renameZoneInput");
+    const errorDiv = document.getElementById("rename-zone-error");
+    const newName = inputEl ? inputEl.value.trim() : "";
+
+    if (errorDiv) errorDiv.textContent = "";
+
+    if (!zoneBeingRenamedId) return;
+
+    if (!newName) {
+        if (errorDiv) errorDiv.textContent = "Please enter a new zone name!";
+        return;
+    }
+
+    try {
+        const response = await apiFetch(`/zones/${zoneBeingRenamedId}`, {
+            method: "PATCH",
+            body: JSON.stringify({ name: newName })
+        });
+
+        if (!response.ok) {
+            const errorMsg = await parseErrorResponse(response);
+            throw new Error(errorMsg);
+        }
+
+        closeRenameZoneModal();
+        await fetchZones();
+    } catch (err) {
+        if (errorDiv) errorDiv.textContent = err.message;
     }
 }

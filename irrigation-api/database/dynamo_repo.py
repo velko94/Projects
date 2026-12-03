@@ -217,3 +217,37 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
 
         self.table.delete_item(Key={"zone_id": zone_id})
         return True
+
+    def rename_zone(self, zone_id: int, new_name: str, owner: str | None = None) -> dict | None:
+        """Renames an irrigation zone by ID in DynamoDB while enforcing owner and name checks."""
+        response = self.table.get_item(Key={"zone_id": zone_id})
+        item = response.get("Item")
+        if not item:
+            return None
+
+        if owner and item.get("owner") != owner:
+            return None
+
+        zone_owner = owner or item.get("owner")
+        if zone_owner:
+            existing_zones = self.get_zones_by_user(zone_owner)
+            for existing_id, z_data in existing_zones.items():
+                if existing_id != zone_id and z_data.get("name") == new_name:
+                    raise HTTPException(
+                        status_code=400, detail="A zone with this name already exists!"
+                    )
+
+        self.table.update_item(
+            Key={"zone_id": zone_id},
+            UpdateExpression="SET #nm = :n",
+            ExpressionAttributeNames={"#nm": "name"},
+            ExpressionAttributeValues={":n": new_name},
+        )
+
+        return {
+            "id": zone_id,
+            "name": new_name,
+            "status": item.get("status", "off"),
+            "last_watered": item.get("last_watered", "Never"),
+            "last_watered_duration": item.get("last_watered_duration", "00:00"),
+        }
