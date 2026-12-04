@@ -199,6 +199,7 @@ function logoutUser() {
 }
 
 // Zone Operations
+// Zone Operations
 async function fetchZones() {
     const token = localStorage.getItem("access_token");
     const username = localStorage.getItem("username");
@@ -221,14 +222,6 @@ async function fetchZones() {
         ];
 
         dummyZones.forEach(zone => renderZoneCard(zone, container, true));
-        const renameBtn = clone.querySelector(".btn-rename-icon");
-//    if (isDummy) {
-//        if (renameBtn) renameBtn.style.display = "none";
-//    } else {
-//        if (renameBtn) {
-//            renameBtn.onclick = () => openRenameZoneModal(zone.id, zone.name);
-//        }
-//    }
         return;
     } else {
         showLoggedInView(username);
