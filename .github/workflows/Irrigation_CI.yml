@@ -106,8 +106,8 @@ jobs:
 
       - name: Verify frontend JS syntax and template
         run: |
-          node --check ./irrigation-api/app.js
-          grep -q 'id="zone-card-template"' ./irrigation-api/index.html
+          node --check ./irrigation-api/frontend/app.js
+          grep -q 'id="zone-card-template"' ./irrigation-api/frontend/index.html
 
       - name: Verify critical backend files exist
         run: |
