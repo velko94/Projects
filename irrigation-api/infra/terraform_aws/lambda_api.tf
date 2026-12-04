@@ -31,6 +31,7 @@ resource "aws_iam_role_policy" "lambda_dynamo" {
     Statement = [{
       Effect = "Allow"
       Action = [
+        "dynamodb:DescribeTable",
         "dynamodb:GetItem",
         "dynamodb:PutItem",
         "dynamodb:UpdateItem",
@@ -47,17 +48,27 @@ resource "aws_iam_role_policy" "lambda_dynamo" {
 }
 
 # --- Lambda Function ---
-
 # FastAPI backend packaged as a deployment zip running on Python 3.11
+resource "null_resource" "build_lambda_zip" {
+  triggers = {
+    always_run = timestamp()
+  }
+provisioner "local-exec" {
+    command     = "bash ./build_lambda.sh && aws lambda update-function-code --function-name ${var.environment == "prod" ? "smart-irrigation-api" : "smart-irrigation-api-${var.environment}"} --zip-file fileb://infra/aws_deploy/lambda.zip --region eu-central-1"
+    working_dir = "${path.module}/../.."
+  }
+}
+
 resource "aws_lambda_function" "api" {
   function_name    = var.environment == "prod" ? "smart-irrigation-api" : "smart-irrigation-api-${var.environment}"
   role             = aws_iam_role.lambda_exec.arn
-  handler          = "main.handler" # Entrypoint function in main.py (verify against your actual handler)
+  handler          = "main.handler"
   runtime          = "python3.11"
   filename         = var.lambda_zip_path
-  source_code_hash = filebase64sha256(var.lambda_zip_path) # Triggers update when zip contents change
+  source_code_hash = null
   timeout          = 15
   memory_size      = 256
+  depends_on = [null_resource.build_lambda_zip]
 
   # Runtime environment variables injected into the Lambda container
   environment {
@@ -80,9 +91,9 @@ resource "aws_apigatewayv2_api" "http_api" {
   # [CORS] API Gateway-level CORS handling for browser preflight (OPTIONS) and cross-origin responses
   cors_configuration {
     allow_origins = var.cors_origins
-    allow_methods = ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+    allow_methods = ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"]
     allow_headers = ["authorization", "content-type"]
-    max_age       = 1200
+    max_age       = 300
   }
 }
 

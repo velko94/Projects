@@ -222,13 +222,13 @@ async function fetchZones() {
 
         dummyZones.forEach(zone => renderZoneCard(zone, container, true));
         const renameBtn = clone.querySelector(".btn-rename-icon");
-    if (isDummy) {
-        if (renameBtn) renameBtn.style.display = "none";
-    } else {
-        if (renameBtn) {
-            renameBtn.onclick = () => openRenameZoneModal(zone.id, zone.name);
-        }
-    }
+//    if (isDummy) {
+//        if (renameBtn) renameBtn.style.display = "none";
+//    } else {
+//        if (renameBtn) {
+//            renameBtn.onclick = () => openRenameZoneModal(zone.id, zone.name);
+//        }
+//    }
         return;
     } else {
         showLoggedInView(username);

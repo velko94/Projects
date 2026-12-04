@@ -42,3 +42,48 @@ resource "aws_s3_bucket_policy" "frontend_public_read" {
     ]
   })
 }
+
+locals {
+  frontend_dir   = "${path.module}/../../frontend"
+  frontend_files = fileset(local.frontend_dir, "**")
+}
+
+# Uploads static frontend assets (excluding config.js, which is generated dynamically)
+resource "aws_s3_object" "frontend_files" {
+  for_each = {
+    for f in local.frontend_files : f => f
+    if !contains(["config.js", "config.example.js", "dockerfile", "nginx.conf"], lower(f))
+  }
+
+  bucket = aws_s3_bucket.frontend.id
+  key    = each.value
+  source = "${local.frontend_dir}/${each.value}"
+  etag   = filemd5("${local.frontend_dir}/${each.value}")
+
+  content_type = (
+    endswith(each.value, ".html") ? "text/html" :
+    endswith(each.value, ".css")  ? "text/css" :
+    endswith(each.value, ".js")   ? "application/javascript" :
+    endswith(each.value, ".json") ? "application/json" :
+    endswith(each.value, ".svg")  ? "image/svg+xml" :
+    endswith(each.value, ".png")  ? "image/png" :
+    "application/octet-stream"
+  )
+}
+
+# Generates config.js dynamically using the current API Gateway stage invoke URL
+resource "aws_s3_object" "frontend_config" {
+  bucket       = aws_s3_bucket.frontend.id
+  key          = "config.js"
+  content_type = "application/javascript"
+  content      = <<-EOT
+    const isLocalHost = ["localhost", "127.0.0.1", "0.0.0.0"].includes(window.location.hostname);
+
+    window.APP_CONFIG = {
+        API_URL: isLocalHost
+            ? "http://localhost:8001/api/v1"
+            : "${aws_apigatewayv2_stage.stage.invoke_url}/api/v1"
+    };
+  EOT
+  etag         = md5("${aws_apigatewayv2_stage.stage.invoke_url}/api/v1")
+}
