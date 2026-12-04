@@ -140,3 +140,13 @@ def test_delete_zone():
 
     # Deleting non-existent zone should return False
     assert repo.delete_zone(999) is False
+
+
+def rename_zone(self, zone_id: int, new_name: str, owner: str | None = None) -> dict | None:
+    zone = self.zones.get(zone_id)
+    if not zone:
+        return None
+    if owner is not None and zone.get("owner") != owner:
+        return None
+    zone["name"] = new_name
+    return {"id": zone_id, **zone}
