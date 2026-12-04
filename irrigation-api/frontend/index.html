@@ -52,6 +52,18 @@
             </form>
         </div>
     </div>
+    <!-- Rename Zone Modal -->
+    <div id="rename-zone-modal" class="modal">
+        <div class="modal-content card">
+            <span class="close-btn" onclick="closeRenameZoneModal()">&times;</span>
+            <h3>Rename Zone</h3>
+            <form onsubmit="event.preventDefault(); submitRenameZone();">
+                <input type="text" id="renameZoneInput" placeholder="New zone name"><br><br>
+                <div id="rename-zone-error" class="error-msg"></div><br>
+                <button type="submit">Save Name</button>
+            </form>
+        </div>
+    </div>
 
     <!-- Register Modal -->
     <div id="register-modal" class="modal">
@@ -77,6 +89,7 @@
             <div class="zone-status"></div>
             <p class="zone-watered"></p>
             <button class="btn-toggle">Toggle On / Off</button>
+            <button type="button" class="btn-rename-icon" title="Rename zone" aria-label="Rename zone">✏️</button>
             <button class="btn-delete btn-danger zone-delete-btn">Delete</button>
         </div>
     </template>

@@ -75,6 +75,19 @@ class InMemoryZoneRepository(BaseZoneRepository):  # type: ignore
             return True
         return False
 
+    def rename_zone(self, zone_id: int, new_name: str, owner: str | None = None) -> dict | None:  # type: ignore
+        """Renames a zone if it exists and belongs to the owner."""
+        zone = self.storage.get(zone_id)
+        if not zone:
+            return None
+        if owner is not None and zone.get("owner") != owner:
+            return None
+        for z_id, existing in self.storage.items():
+            if z_id != zone_id and existing.get("owner") == zone.get("owner") and existing.get("name") == new_name:
+                raise HTTPException(status_code=400, detail="A zone with this name already exists!")
+        zone["name"] = new_name
+        return {"id": zone_id, **zone}
+
 
 @pytest.fixture(autouse=True)
 def override_zone_repository(monkeypatch):

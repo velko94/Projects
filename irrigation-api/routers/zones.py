@@ -3,11 +3,12 @@ Zones router handling irrigation zone management (CRUD), manual toggling,
 sensor telemetry ingestion, and security enforcement (JWT tokens & API Keys).
 """
 
+import re
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import APIKeyHeader
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -21,6 +22,7 @@ router = APIRouter(prefix="/api/v1", tags=["Zones"])
 limiter = Limiter(key_func=get_remote_address)
 
 api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
+ZONE_NAME_PATTERN = re.compile(r"^[\w -]+$", re.UNICODE)
 
 
 def verify_api_key(header_key: str = Depends(api_key_header)):
@@ -37,10 +39,30 @@ class SensorData(BaseModel):
     humidity: float
 
 
-class ZoneCreate(BaseModel):
-    """Pydantic model for creating a new irrigation zone."""
+class ZoneNamePayload(BaseModel):
+    """Base model enforcing allowed characters and length for zone names."""
 
     name: str
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Zone name cannot be empty.")
+        if len(cleaned) > 60:
+            raise ValueError("Zone name must be at most 60 characters.")
+        if not ZONE_NAME_PATTERN.match(cleaned):
+            raise ValueError("Zone name can only contain letters, numbers, spaces, '-' and '_'.")
+        return cleaned
+
+
+class ZoneCreate(ZoneNamePayload):
+    """Pydantic model for creating a new irrigation zone."""
+
+
+class ZoneRename(ZoneNamePayload):
+    """Pydantic model for renaming an existing irrigation zone."""
 
 
 @router.get("/zones")
@@ -92,3 +114,17 @@ def receive_telemetry(data: SensorData):
         return {"status": "success", "msg": "Soil is dry, consider watering!", "telemetry": data}
     else:
         return {"status": "success", "msg": "Data received successfully.", "telemetry": data}
+
+
+@router.patch("/zones/{zone_id}")
+def rename_zone(
+    zone_id: int,
+    zone_data: ZoneRename,
+    current_user: str = Depends(verify_jwt_token),
+):
+    """Renames an existing irrigation zone owned by the authenticated user."""
+    repo = get_zone_repository()
+    updated = repo.rename_zone(zone_id, zone_data.name, owner=current_user)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Zone not found.")
+    return {"message": f"Zone {zone_id} renamed successfully.", "zone": updated}

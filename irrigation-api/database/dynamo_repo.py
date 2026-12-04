@@ -12,8 +12,16 @@ from boto3.dynamodb.conditions import Attr
 from fastapi import HTTPException
 
 from database.base import BaseUserRepository, BaseZoneRepository
-
-MAX_ZONES = 30
+from database.zone_schema import (
+    DEFAULT_DURATION,
+    DEFAULT_LAST_WATERED,
+    DEFAULT_STATUS,
+    MAX_ZONES,
+    MAX_ZONES_PER_USER,
+    NA_DURATION,
+    format_duration,
+    zone_to_dict,
+)
 
 
 class DynamoUserRepository(BaseUserRepository):
@@ -86,12 +94,14 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
         zones_dict = {}
         for item in items:
             z_id = int(item["zone_id"])
-            zones_dict[z_id] = {
-                "name": item.get("name"),
-                "status": item.get("status", "off"),
-                "last_watered": item.get("last_watered", "Never"),
-                "last_watered_duration": item.get("last_watered_duration", "00:00"),
-            }
+            zones_dict[z_id] = zone_to_dict(
+                zone_id=z_id,
+                name=item.get("name"),
+                status=item.get("status", DEFAULT_STATUS),
+                last_watered=item.get("last_watered", DEFAULT_LAST_WATERED),
+                last_watered_duration=item.get("last_watered_duration", DEFAULT_DURATION),
+                include_id=False,
+            )
         return zones_dict
 
     def get_zones_by_user(self, owner: str) -> dict:
@@ -102,12 +112,14 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
         zones_dict = {}
         for item in items:
             z_id = int(item["zone_id"])
-            zones_dict[z_id] = {
-                "name": item.get("name"),
-                "status": item.get("status", "off"),
-                "last_watered": item.get("last_watered", "Never"),
-                "last_watered_duration": item.get("last_watered_duration", "00:00"),
-            }
+            zones_dict[z_id] = zone_to_dict(
+                zone_id=z_id,
+                name=item.get("name"),
+                status=item.get("status", DEFAULT_STATUS),
+                last_watered=item.get("last_watered", DEFAULT_LAST_WATERED),
+                last_watered_duration=item.get("last_watered_duration", DEFAULT_DURATION),
+                include_id=False,
+            )
         return zones_dict
 
     def toggle_zone(self, zone_id: int, event_time: str, owner: str = None) -> dict:  # type: ignore
@@ -123,12 +135,12 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
         if owner and item.get("owner") != owner:
             return None  # type: ignore
 
-        current_status = item.get("status", "off")
+        current_status = item.get("status", DEFAULT_STATUS)
         current_time = time.time()
-        duration = item.get("last_watered_duration", "00:00")
-        new_watered = item.get("last_watered", "Never")
+        duration = item.get("last_watered_duration", DEFAULT_DURATION)
+        new_watered = item.get("last_watered", DEFAULT_LAST_WATERED)
 
-        if current_status == "off":
+        if current_status == DEFAULT_STATUS:
             new_status = "on"
             started_at = str(current_time)
 
@@ -139,27 +151,15 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
                 ExpressionAttributeValues={":s": new_status, ":sa": started_at},
             )
         else:
-            new_status = "off"
+            new_status = DEFAULT_STATUS
             new_watered = event_time
             started_at_str = item.get("started_at")
 
             if started_at_str:
                 elapsed_seconds = int(current_time - float(started_at_str))
-                days = elapsed_seconds // 86400
-                hours = (elapsed_seconds % 86400) // 3600
-                minutes = (elapsed_seconds % 3600) // 60
-                seconds = elapsed_seconds % 60
-
-                if days > 0:
-                    duration = f"{days}d {hours}h {minutes}m"
-                elif hours > 0:
-                    duration = f"{hours}h {minutes}m"
-                elif minutes > 0:
-                    duration = f"{minutes}m {seconds}s"
-                else:
-                    duration = f"{seconds}s"
+                duration = format_duration(elapsed_seconds)
             else:
-                duration = "N/A"
+                duration = NA_DURATION
 
             self.table.update_item(
                 Key={"zone_id": zone_id},
@@ -168,18 +168,23 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
                 ExpressionAttributeValues={":s": new_status, ":w": new_watered, ":d": duration, ":sa": None},
             )
 
-        return {
-            "name": item.get("name"),
-            "status": new_status,
-            "last_watered": new_watered,
-            "last_watered_duration": duration,
-        }
+        return zone_to_dict(
+            zone_id=zone_id,
+            name=item.get("name"),
+            status=new_status,
+            last_watered=new_watered,
+            last_watered_duration=duration,
+            include_id=False,
+        )
 
     def add_zone(self, name: str, owner: str = "default_user") -> dict:
         """Adds a new irrigation zone linked to the active user in DynamoDB with limits and checks."""
         user_zones = self.get_zones_by_user(owner)
-        if len(user_zones) >= 20:
-            raise HTTPException(status_code=400, detail="Maximum limit of 20 zones reached for this account.")
+        if len(user_zones) >= MAX_ZONES_PER_USER:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Maximum limit of {MAX_ZONES_PER_USER} zones reached for this account.",
+            )
 
         for z_data in user_zones.values():
             if z_data["name"] == name:
@@ -192,9 +197,9 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
             "zone_id": zone_id,
             "name": name,
             "owner": owner,
-            "status": "off",
-            "last_watered": "Never",
-            "last_watered_duration": "00:00",
+            "status": DEFAULT_STATUS,
+            "last_watered": DEFAULT_LAST_WATERED,
+            "last_watered_duration": DEFAULT_DURATION,
             "started_at": None,
             "created_at": Decimal(str(time.time())),
         }
@@ -202,7 +207,14 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
         self.table.put_item(Item=new_item)
         self._trim_old_zones(max_zones=MAX_ZONES)
 
-        return {"id": zone_id, "name": name, "status": "off", "last_watered": "Never", "last_watered_duration": "00:00"}
+        return zone_to_dict(
+            zone_id=zone_id,
+            name=name,
+            status=DEFAULT_STATUS,
+            last_watered=DEFAULT_LAST_WATERED,
+            last_watered_duration=DEFAULT_DURATION,
+            include_id=True,
+        )
 
     def delete_zone(self, zone_id: int, owner: str = None) -> bool:  # type: ignore
         """Deletes an irrigation zone by its ID and owner from DynamoDB."""
@@ -217,3 +229,38 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
 
         self.table.delete_item(Key={"zone_id": zone_id})
         return True
+
+    def rename_zone(self, zone_id: int, new_name: str, owner: str | None = None) -> dict | None:
+        """Renames an irrigation zone by ID in DynamoDB while enforcing owner and name checks."""
+        response = self.table.get_item(Key={"zone_id": zone_id})
+        item = response.get("Item")
+        if not item:
+            return None
+
+        if owner and item.get("owner") != owner:
+            return None
+
+        zone_owner = owner or item.get("owner")
+        if zone_owner:
+            existing_zones = self.get_zones_by_user(zone_owner)
+            for existing_id, z_data in existing_zones.items():
+                if existing_id != zone_id and z_data.get("name") == new_name:
+                    raise HTTPException(
+                        status_code=400, detail="A zone with this name already exists!"
+                    )
+
+        self.table.update_item(
+            Key={"zone_id": zone_id},
+            UpdateExpression="SET #nm = :n",
+            ExpressionAttributeNames={"#nm": "name"},
+            ExpressionAttributeValues={":n": new_name},
+        )
+
+        return zone_to_dict(
+            zone_id=zone_id,
+            name=new_name,
+            status=item.get("status", DEFAULT_STATUS),
+            last_watered=item.get("last_watered", DEFAULT_LAST_WATERED),
+            last_watered_duration=item.get("last_watered_duration", DEFAULT_DURATION),
+            include_id=True,
+        )
