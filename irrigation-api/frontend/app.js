@@ -10,6 +10,8 @@ const API_URL =
         ? "http://localhost:8001/api/v1"
         : `${window.location.origin}/api/v1`);
 
+const ZONE_NAME_REGEX = /^[\p{L}\p{N} _-]+$/u;
+
 let zoneBeingRenamedId = null;
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -335,8 +337,9 @@ async function addZone() {
     const name = zoneNameInput.value.trim();
     if (errorDiv) errorDiv.textContent = "";
 
-    if (!name) {
-        if (errorDiv) errorDiv.textContent = "Please enter a zone name!";
+    const validationError = validateZoneName(name);
+    if (validationError) {
+        if (errorDiv) errorDiv.textContent = validationError;
         return;
     }
 
@@ -386,8 +389,9 @@ async function submitRenameZone() {
 
     if (!zoneBeingRenamedId) return;
 
-    if (!newName) {
-        if (errorDiv) errorDiv.textContent = "Please enter a new zone name!";
+    const validationError = validateZoneName(newName);
+    if (validationError) {
+        if (errorDiv) errorDiv.textContent = validationError;
         return;
     }
 
@@ -424,4 +428,17 @@ function isTokenExpired(token) {
     } catch {
         return true;
     }
+}
+
+function validateZoneName(name) {
+    if (!name) {
+        return "Please enter a zone name!";
+    }
+    if (name.length > 60) {
+        return "Zone name must be at most 60 characters.";
+    }
+    if (!ZONE_NAME_REGEX.test(name)) {
+        return "Zone name canot contain special characters ";
+    }
+    return null;
 }
