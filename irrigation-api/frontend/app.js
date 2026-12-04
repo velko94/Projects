@@ -10,6 +10,8 @@ const API_URL =
         ? "http://localhost:8001/api/v1"
         : `${window.location.origin}/api/v1`);
 
+let zoneBeingRenamedId = null;
+
 document.addEventListener("DOMContentLoaded", async () => {
     const token = localStorage.getItem("access_token");
     const username = localStorage.getItem("username");
@@ -107,12 +109,28 @@ function closeRegisterModal() { toggleModal("register-modal", false); }
 function openAddZoneModal() { toggleModal("add-zone-modal", true); }
 function closeAddZoneModal() { toggleModal("add-zone-modal", false); }
 
+function openRenameZoneModal(zoneId, currentName = "") {
+    zoneBeingRenamedId = zoneId;
+    toggleModal("rename-zone-modal", true);
+    const inputEl = document.getElementById("renameZoneInput");
+    if (inputEl) {
+        inputEl.value = currentName;
+        inputEl.focus();
+    }
+}
+
+function closeRenameZoneModal() {
+    zoneBeingRenamedId = null;
+    toggleModal("rename-zone-modal", false);
+}
+
 async function parseErrorResponse(response) {
     try {
         const errData = await response.json();
         if (typeof errData.detail === "string") {
             return errData.detail;
-        } else if (Array.isArray(errData.detail)) {
+        }
+        if (Array.isArray(errData.detail)) {
             return errData.detail.map(e => e.msg || JSON.stringify(e)).join(", ");
         }
         return "An unexpected error occurred.";
@@ -138,7 +156,7 @@ async function registerUser() {
 
         if (!response.ok) {
             const errorMsg = await parseErrorResponse(response);
-            passwordInput.value = ""; // clear the password field
+            passwordInput.value = "";
             throw new Error(errorMsg);
         }
 
@@ -199,14 +217,13 @@ function logoutUser() {
 }
 
 // Zone Operations
-// Zone Operations
 async function fetchZones() {
     const token = localStorage.getItem("access_token");
     const username = localStorage.getItem("username");
     const isLogged = token && username && !isTokenExpired(token);
 
     const container = document.getElementById("zones-container");
-    container.innerHTML = "";
+    container.replaceChildren();
 
     const loginTrigger = document.getElementById("login-trigger-section");
     const userInfo = document.getElementById("user-info");
@@ -223,19 +240,31 @@ async function fetchZones() {
 
         dummyZones.forEach(zone => renderZoneCard(zone, container, true));
         return;
-    } else {
-        showLoggedInView(username);
     }
+
+    showLoggedInView(username);
 
     try {
         const response = await apiFetch("/zones", { method: "GET" });
         const zones = await response.json();
-        const zonesArray = Array.isArray(zones) ? zones : Object.entries(zones).map(([id, z]) => ({ id, ...z }));
+        const zonesArray = Array.isArray(zones)
+            ? zones
+            : Object.entries(zones).map(([id, z]) => ({ id, ...z }));
 
         zonesArray.forEach(zone => renderZoneCard(zone, container, false));
     } catch (error) {
         console.error("Error fetching zones:", error);
     }
+}
+
+function setWateredLines(element, lines) {
+    element.replaceChildren();
+    lines.forEach((line, index) => {
+        if (index > 0) {
+            element.appendChild(document.createElement("br"));
+        }
+        element.appendChild(document.createTextNode(line));
+    });
 }
 
 function renderZoneCard(zone, container, isDummy = false) {
@@ -256,27 +285,36 @@ function renderZoneCard(zone, container, isDummy = false) {
         cardDiv.classList.add("sample-card");
         statusEl.className = "status off";
         statusEl.textContent = "OFF";
-        wateredEl.textContent = `Last watered: ${zone.watered}`;
+        setWateredLines(wateredEl, [`Last watered: ${zone.watered}`]);
         toggleBtn.textContent = "Login to control";
-        toggleBtn.setAttribute("onclick", "openLoginModal()");
+        toggleBtn.onclick = () => openLoginModal();
         if (renameBtn) renameBtn.style.display = "none";
-        deleteBtn.style.display = "none";
+        if (deleteBtn) deleteBtn.style.display = "none";
     } else {
-        cardDiv.setAttribute("data-zone-id", zone.id);
+        cardDiv.dataset.zoneId = zone.id;
         const isWorking = zone.status === "on";
         statusEl.className = isWorking ? "status on" : "status off";
         statusEl.textContent = isWorking ? "RUNNING" : "OFF";
 
-        const lastWatered = zone.last_watered && zone.last_watered !== "Never" ? zone.last_watered : "Never";
-        const duration = zone.last_watered_duration && zone.last_watered_duration !== "N/A" ? zone.last_watered_duration : "00:00";
+        const lastWatered = zone.last_watered && zone.last_watered !== "Never"
+            ? zone.last_watered
+            : "Never";
+        const duration = zone.last_watered_duration && zone.last_watered_duration !== "N/A"
+            ? zone.last_watered_duration
+            : "00:00";
 
-        wateredEl.innerHTML = `Last watered: ${lastWatered}<br>Last watering duration: ${duration}`;
+        setWateredLines(wateredEl, [
+            `Last watered: ${lastWatered}`,
+            `Last watering duration: ${duration}`
+        ]);
 
-        toggleBtn.setAttribute("onclick", `toggleZone(${zone.id})`);
+        toggleBtn.onclick = () => toggleZone(zone.id);
         if (renameBtn) {
             renameBtn.onclick = () => openRenameZoneModal(zone.id, zone.name);
         }
-        deleteBtn.setAttribute("onclick", `deleteZone(${zone.id})`);
+        if (deleteBtn) {
+            deleteBtn.onclick = () => deleteZone(zone.id);
+        }
     }
 
     container.appendChild(clone);
@@ -292,8 +330,8 @@ async function toggleZone(zoneId) {
 }
 
 async function addZone() {
-    const zoneNameInput = document.getElementById('newZoneName');
-    const errorDiv = document.getElementById('add-zone-error');
+    const zoneNameInput = document.getElementById("newZoneName");
+    const errorDiv = document.getElementById("add-zone-error");
     const name = zoneNameInput.value.trim();
     if (errorDiv) errorDiv.textContent = "";
 
@@ -304,8 +342,8 @@ async function addZone() {
 
     try {
         const response = await apiFetch("/zones", {
-            method: 'POST',
-            body: JSON.stringify({ name: name })
+            method: "POST",
+            body: JSON.stringify({ name })
         });
 
         if (!response.ok) {
@@ -313,7 +351,7 @@ async function addZone() {
             throw new Error(errData.detail || "Failed to create zone.");
         }
 
-        zoneNameInput.value = '';
+        zoneNameInput.value = "";
         closeAddZoneModal();
         await fetchZones();
     } catch (err) {
@@ -326,7 +364,7 @@ async function deleteZone(zoneId) {
 
     try {
         const response = await apiFetch(`/zones/${zoneId}`, {
-            method: 'DELETE'
+            method: "DELETE"
         });
 
         if (!response.ok) {
@@ -337,40 +375,6 @@ async function deleteZone(zoneId) {
     } catch (err) {
         alert(err.message);
     }
-}
-
-// Helpers
-function togglePasswordVisibility(fieldId) {
-    const passwordInput = document.getElementById(fieldId);
-    if (!passwordInput) return;
-    passwordInput.type = passwordInput.type === "password" ? "text" : "password";
-}
-
-function isTokenExpired(token) {
-    try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        const expirationTime = payload.exp * 1000;
-        return Date.now() >= expirationTime;
-    } catch (e) {
-        return true;
-    }
-}
-
-let zoneBeingRenamedId = null;
-
-function openRenameZoneModal(zoneId, currentName = "") {
-    zoneBeingRenamedId = zoneId;
-    toggleModal("rename-zone-modal", true);
-    const inputEl = document.getElementById("renameZoneInput");
-    if (inputEl) {
-        inputEl.value = currentName;
-        inputEl.focus();
-    }
-}
-
-function closeRenameZoneModal() {
-    zoneBeingRenamedId = null;
-    toggleModal("rename-zone-modal", false);
 }
 
 async function submitRenameZone() {
@@ -402,5 +406,22 @@ async function submitRenameZone() {
         await fetchZones();
     } catch (err) {
         if (errorDiv) errorDiv.textContent = err.message;
+    }
+}
+
+// Helpers
+function togglePasswordVisibility(fieldId) {
+    const passwordInput = document.getElementById(fieldId);
+    if (!passwordInput) return;
+    passwordInput.type = passwordInput.type === "password" ? "text" : "password";
+}
+
+function isTokenExpired(token) {
+    try {
+        const payload = JSON.parse(atob(token.split(".")[1]));
+        const expirationTime = payload.exp * 1000;
+        return Date.now() >= expirationTime;
+    } catch {
+        return true;
     }
 }
