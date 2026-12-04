@@ -1,16 +1,16 @@
 # Terraform formatting and validation workflow triggered on pushes and pull requests targeting the ACC branch
 
-name: Terraform_ACC
+name: Terraform_Checks
 
 on:
   push:
-    branches: [ "ACC" ]
+    branches: [ "ACC", "master", "main" ]
   pull_request:
-    branches: [ "ACC" ]
+    branches: [ "ACC", "master", "main" ]
 
 jobs:
   terraform-check:
-    name: terraform_acc_check
+    name: terraform_validate_check
     runs-on: ubuntu-latest
     defaults:
       run:

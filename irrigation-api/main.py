@@ -8,6 +8,7 @@ import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -66,7 +67,7 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # ty
 
 """
 Custom exception handler for validation errors.
-Cleans up error details by removing raw input objects for a cleaner response.
+Cleans up error details by removing raw input objects and non-serializable exceptions.
 """
 
 
@@ -76,10 +77,16 @@ async def custom_validation_exception_handler(_request: Request, exc: RequestVal
     for err in exc.errors():
         err_dict = dict(err)
         err_dict.pop("input", None)  # type: ignore
+        if "ctx" in err_dict and isinstance(err_dict["ctx"], dict):
+            err_dict["ctx"] = {
+                key: (str(val) if isinstance(val, Exception) else val)
+                for key, val in err_dict["ctx"].items()
+            }
         cleaned_errors.append(err_dict)
+
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content={"detail": cleaned_errors},
+        content=jsonable_encoder({"detail": cleaned_errors}),
     )
 
 
