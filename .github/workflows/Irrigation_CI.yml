@@ -12,6 +12,7 @@ jobs:
   test:
     name: irrigation_acc
     runs-on: ubuntu-latest
+    environment: ${{ github.ref == 'refs/heads/ACC' && 'ACC' || '' }}
 
     services:
       postgres:
