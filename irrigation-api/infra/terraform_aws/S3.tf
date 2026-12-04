@@ -62,11 +62,11 @@ resource "aws_s3_object" "frontend_files" {
 
   content_type = (
     endswith(each.value, ".html") ? "text/html" :
-    endswith(each.value, ".css")  ? "text/css" :
-    endswith(each.value, ".js")   ? "application/javascript" :
+    endswith(each.value, ".css") ? "text/css" :
+    endswith(each.value, ".js") ? "application/javascript" :
     endswith(each.value, ".json") ? "application/json" :
-    endswith(each.value, ".svg")  ? "image/svg+xml" :
-    endswith(each.value, ".png")  ? "image/png" :
+    endswith(each.value, ".svg") ? "image/svg+xml" :
+    endswith(each.value, ".png") ? "image/png" :
     "application/octet-stream"
   )
 }

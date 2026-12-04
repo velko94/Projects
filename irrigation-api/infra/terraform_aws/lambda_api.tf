@@ -53,7 +53,7 @@ resource "null_resource" "build_lambda_zip" {
   triggers = {
     always_run = timestamp()
   }
-provisioner "local-exec" {
+  provisioner "local-exec" {
     command     = "bash ./build_lambda.sh && aws lambda update-function-code --function-name ${var.environment == "prod" ? "smart-irrigation-api" : "smart-irrigation-api-${var.environment}"} --zip-file fileb://infra/aws_deploy/lambda.zip --region eu-central-1"
     working_dir = "${path.module}/../.."
   }
@@ -68,7 +68,7 @@ resource "aws_lambda_function" "api" {
   source_code_hash = null
   timeout          = 15
   memory_size      = 256
-  depends_on = [null_resource.build_lambda_zip]
+  depends_on       = [null_resource.build_lambda_zip]
 
   # Runtime environment variables injected into the Lambda container
   environment {
