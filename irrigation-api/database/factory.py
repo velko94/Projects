@@ -13,7 +13,7 @@ from database.base import BaseUserRepository, BaseZoneRepository
 def init_db() -> None:
     """Initializes/verifies active repositories created by this factory."""
     if get_db_type() == "postgres":
-        from database import postgres_repo  # noqa: F401
+        import database.zone_schema  # noqa: F401
         from database.connection import Base, engine
 
         Base.metadata.create_all(bind=engine)
@@ -22,14 +22,6 @@ def init_db() -> None:
         table = getattr(repo, "table", None)
         if table is not None:
             table.load()
-
-# def init_db() -> None:
-#     """Initializes/verifies active repositories created by this factory."""
-#     for repo in (get_user_repository(), get_zone_repository()):
-#         table = getattr(repo, "table", None)
-#         if table is not None:
-#             table.load()
-
 
 def get_db_type() -> str:
     """Determines which database backend to use based on environment configuration."""
@@ -69,7 +61,6 @@ def get_zone_repository() -> BaseZoneRepository:
     if db_type == "postgres":
         try:
             from database.postgres_repo import PostgresZoneRepository
-
             return PostgresZoneRepository()
         except ImportError as e:
             raise RuntimeError("PostgreSQL repository selected, but required dependencies are missing.") from e

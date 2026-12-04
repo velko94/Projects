@@ -88,7 +88,7 @@ app.include_router(auth.router)
 app.include_router(zones.router)
 
 
-asgi_handler = Mangum(app)
+asgi_handler = Mangum(app, api_gateway_base_path="/PROD" if IS_AWS_LAMBDA else "")
 
 
 def handler(event, context):
