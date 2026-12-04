@@ -1,5 +1,6 @@
 # Continuous Integration workflow for Python linting (ruff), YAML linting (yamllint), and pytest against PostgreSQL
 
+
 name: Irrigation_CI
 
 on:
@@ -65,12 +66,84 @@ jobs:
       - name: Run test suite with pytest
         working-directory: ./irrigation-api
         env:
-           PYTHONPATH: .
-           IRRIGATION_API_KEY: "dummy_test_api_key_for_ci"
-           JWT_SECRET: "dummy_test_jwt_secret_for_ci"
-           POSTGRES_USER: "postgres"
-           POSTGRES_PASSWORD: "postgres"
-           POSTGRES_DB: "irrigation"
-           DB_HOST: "localhost"
+          PYTHONPATH: .
+          IRRIGATION_API_KEY: "dummy_test_api_key_for_ci"
+          JWT_SECRET: "dummy_test_jwt_secret_for_ci"
+          POSTGRES_USER: "postgres"
+          POSTGRES_PASSWORD: "postgres"
+          POSTGRES_DB: "irrigation"
+          DB_HOST: "localhost"
         run: |
-            pytest -v
+          pytest -v
+
+  prod-check:
+    name: irrigation_prod
+    if: github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' || github.base_ref == 'master' || github.base_ref == 'main'
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: irrigation
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Verify frontend JS syntax and template
+        run: |
+          node --check ./irrigation-api/app.js
+          grep -q 'id="zone-card-template"' ./irrigation-api/index.html
+
+      - name: Verify critical backend files exist
+        run: |
+          test -f ./irrigation-api/database/connection.py
+          test -f ./irrigation-api/database/zone_schema.py
+          test -f ./irrigation-api/routers/zones.py
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        working-directory: ./irrigation-api
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Wait for PostgreSQL
+        run: |
+          until pg_isready -h localhost -p 5432 -U postgres; do
+            sleep 5
+          done
+        shell: bash
+
+      - name: Run pytest for production gate
+        working-directory: ./irrigation-api
+        env:
+          PYTHONPATH: .
+          IRRIGATION_API_KEY: "dummy_test_api_key_for_ci"
+          JWT_SECRET: "dummy_test_jwt_secret_for_ci"
+          POSTGRES_USER: "postgres"
+          POSTGRES_PASSWORD: "postgres"
+          POSTGRES_DB: "irrigation"
+          DB_HOST: "localhost"
+        run: |
+          pytest -v
