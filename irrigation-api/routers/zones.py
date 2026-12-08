@@ -9,17 +9,15 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import APIKeyHeader
 from pydantic import BaseModel, field_validator
-from slowapi import Limiter
-from slowapi.util import get_remote_address
 
 import database.factory
 import utils
 from backend.config import API_KEY, API_KEY_NAME
 from backend.security import verify_jwt_token
 from database.factory import get_zone_repository
+from routers.auth import limiter
 
 router = APIRouter(prefix="/api/v1", tags=["Zones"])
-limiter = Limiter(key_func=get_remote_address)
 
 api_key_header = APIKeyHeader(name=API_KEY_NAME, auto_error=False)
 ZONE_NAME_PATTERN = re.compile(r"^[\w -]+$", re.UNICODE)
@@ -66,21 +64,27 @@ class ZoneRename(ZoneNamePayload):
 
 
 @router.get("/zones")
-def check_zones(current_user: str = Depends(verify_jwt_token)):
+@limiter.limit("30/minute")
+def check_zones(request: Request, current_user: str = Depends(verify_jwt_token)):
+    utils.dummy_request_use(request)
     repo = get_zone_repository()
     return repo.get_zones_by_user(current_user)
 
 
 @router.post("/zones")
-def create_zone(zone_data: ZoneCreate, current_user: str = Depends(verify_jwt_token)):
+@limiter.limit("5/minute")
+def create_zone(request: Request, zone_data: ZoneCreate, current_user: str = Depends(verify_jwt_token)):
     """Creates a new irrigation zone linked to the active user."""
+    utils.dummy_request_use(request)
     repo = get_zone_repository()
     return repo.add_zone(zone_data.name, owner=current_user)
 
 
 @router.delete("/zones/{zone_id}", dependencies=[Depends(verify_jwt_token)])
-def delete_zone(zone_id: int):
+@limiter.limit("5/minute")
+def delete_zone(request: Request, zone_id: int):
     """Deletes an irrigation zone by its ID. Requires an active user JWT token."""
+    utils.dummy_request_use(request)
     repo = get_zone_repository()
     success = repo.delete_zone(zone_id)
     if not success:
@@ -105,11 +109,13 @@ async def toggle(request: Request, zone_id: int):
 
 
 @router.post("/telemetry/", dependencies=[Depends(verify_api_key)])
-def receive_telemetry(data: SensorData):
+@limiter.limit("5/minute")
+def receive_telemetry(request: Request, data: SensorData):
     """
     Endpoint for IoT hardware sensors to push environmental telemetry data.
     Secured via a pre-shared API Key header. Evaluates soil moisture levels.
     """
+    utils.dummy_request_use(request)
     if data.humidity < 30:
         return {"status": "success", "msg": "Soil is dry, consider watering!", "telemetry": data}
     else:
@@ -117,12 +123,15 @@ def receive_telemetry(data: SensorData):
 
 
 @router.patch("/zones/{zone_id}")
+@limiter.limit("5/minute")
 def rename_zone(
+    request: Request,
     zone_id: int,
     zone_data: ZoneRename,
     current_user: str = Depends(verify_jwt_token),
 ):
     """Renames an existing irrigation zone owned by the authenticated user."""
+    utils.dummy_request_use(request)
     repo = get_zone_repository()
     updated = repo.rename_zone(zone_id, zone_data.name, owner=current_user)
     if not updated:

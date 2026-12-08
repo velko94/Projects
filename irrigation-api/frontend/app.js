@@ -11,10 +11,19 @@ const API_URL =
         : `${window.location.origin}/api/v1`);
 
 const ZONE_NAME_REGEX = /^[\p{L}\p{N} _-]+$/u;
+const ZONES_CACHE_PREFIX = "cached_zones_";
+const SLOW_REQUEST_DELAY_MS = 3000;
 
 let zoneBeingRenamedId = null;
+let zonePendingDeleteId = null;
+let statusBannerTimer = null;
 
 document.addEventListener("DOMContentLoaded", async () => {
+    const confirmDeleteBtn = document.getElementById("confirm-delete-zone-btn");
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener("click", handleConfirmDeleteZone);
+    }
+
     const token = localStorage.getItem("access_token");
     const username = localStorage.getItem("username");
 
@@ -25,6 +34,97 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     await fetchZones();
 });
+
+function getCachedZones(user) {
+    if (!user) return null;
+    try {
+        const raw = localStorage.getItem(`${ZONES_CACHE_PREFIX}${user}`);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+function setCachedZones(user, zonesArray) {
+    if (!user) return;
+    try {
+        localStorage.setItem(`${ZONES_CACHE_PREFIX}${user}`, JSON.stringify(zonesArray));
+    } catch {
+    }
+}
+
+function clearCachedZones(user) {
+    if (!user) return;
+    try {
+        localStorage.removeItem(`${ZONES_CACHE_PREFIX}${user}`);
+    } catch {
+    }
+}
+
+function startSlowRequestIndicator(message = "Working on it (response is taking a moment)...") {
+    const banner = document.getElementById("status-banner");
+    let shown = false;
+
+    const timerId = setTimeout(() => {
+        if (!banner) return;
+        if (banner.style.display === "block" && banner.classList.contains("banner-error")) {
+            return;
+        }
+        shown = true;
+        banner.textContent = message;
+        banner.classList.remove("banner-error", "banner-success");
+        banner.classList.add("banner-info");
+        banner.style.display = "block";
+    }, SLOW_REQUEST_DELAY_MS);
+
+    return () => {
+        clearTimeout(timerId);
+        if (shown && banner && banner.classList.contains("banner-info")) {
+            banner.style.display = "none";
+            banner.textContent = "";
+            banner.classList.remove("banner-info");
+        }
+    };
+}
+
+function showScreenMessage(message, isError = true) {
+    const banner = document.getElementById("status-banner");
+    if (!banner) return;
+
+    banner.textContent = message;
+    banner.classList.remove("banner-error", "banner-success", "banner-info");
+    banner.classList.add(isError ? "banner-error" : "banner-success");
+    banner.style.display = "block";
+
+    if (statusBannerTimer) {
+        clearTimeout(statusBannerTimer);
+    }
+
+    statusBannerTimer = setTimeout(() => {
+        banner.style.display = "none";
+        banner.textContent = "";
+        banner.classList.remove("banner-error", "banner-success");
+        statusBannerTimer = null;
+    }, 500);
+}
+
+async function notifyIfRateLimited(response) {
+    if (response.status !== 429) return null;
+
+    let message = "Too many attempts. Please try again later.";
+    try {
+        const data = await response.json();
+        if (data && data.detail) {
+            message = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+        }
+    } catch (_) {
+    }
+
+    showScreenMessage(message, true);
+    return message;
+}
 
 /**
  * Centralized API fetch wrapper.
@@ -46,17 +146,29 @@ async function apiFetch(endpoint, options = {}) {
         headers["Authorization"] = `Bearer ${token}`;
     }
 
-    const response = await fetch(`${API_URL}${endpoint}`, {
-        ...options,
-        headers
-    });
+    const stopSlowIndicator = startSlowRequestIndicator();
+    try {
+        const response = await fetch(`${API_URL}${endpoint}`, {
+            ...options,
+            headers
+        });
 
-    if (response.status === 401) {
-        handleSessionExpiry();
-        throw new Error("Unauthorized access. Please log in.");
+        if (response.status === 401) {
+            handleSessionExpiry();
+            throw new Error("Unauthorized access. Please log in.");
+        }
+
+        const rateLimitMsg = await notifyIfRateLimited(response);
+        if (rateLimitMsg) {
+            const err = new Error(rateLimitMsg);
+            err.isRateLimit = true;
+            throw err;
+        }
+
+        return response;
+    } finally {
+        stopSlowIndicator();
     }
-
-    return response;
 }
 
 /**
@@ -126,6 +238,22 @@ function closeRenameZoneModal() {
     toggleModal("rename-zone-modal", false);
 }
 
+function openDeleteZoneModal(zoneId, zoneName = "") {
+    zonePendingDeleteId = zoneId;
+    const textEl = document.getElementById("delete-zone-text");
+    if (textEl) {
+        textEl.textContent = zoneName
+            ? `Are you sure you want to delete "${zoneName}"?`
+            : "Are you sure you want to delete this zone?";
+    }
+    toggleModal("delete-zone-modal", true);
+}
+
+function closeDeleteZoneModal() {
+    zonePendingDeleteId = null;
+    toggleModal("delete-zone-modal", false);
+}
+
 async function parseErrorResponse(response) {
     try {
         const errData = await response.json();
@@ -149,12 +277,19 @@ async function registerUser() {
     const errorDiv = document.getElementById("reg-error");
     errorDiv.textContent = "";
 
+    const stopSlowIndicator = startSlowRequestIndicator("Registering via AWS, please wait...");
     try {
         const response = await fetch(`${API_URL}/register`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ username, password })
         });
+
+        const rateLimitMsg = await notifyIfRateLimited(response);
+        if (rateLimitMsg) {
+            passwordInput.value = "";
+            throw new Error(rateLimitMsg);
+        }
 
         if (!response.ok) {
             const errorMsg = await parseErrorResponse(response);
@@ -173,25 +308,34 @@ async function registerUser() {
         }, 1500);
     } catch (err) {
         errorDiv.textContent = err.message;
+    } finally {
+        stopSlowIndicator();
     }
 }
 
 async function loginUser() {
     const usernameInput = document.getElementById("login-username").value;
-    const passwordInput = document.getElementById("login-password").value;
+    const passwordInput = document.getElementById("login-password");
     const errorDiv = document.getElementById("login-error");
     errorDiv.textContent = "";
 
+    const stopSlowIndicator = startSlowRequestIndicator("Signing in via AWS, please wait...");
     try {
         const response = await fetch(`${API_URL}/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: usernameInput, password: passwordInput })
+            body: JSON.stringify({ username: usernameInput, password: passwordInput.value })
         });
+
+        const rateLimitMsg = await notifyIfRateLimited(response);
+        if (rateLimitMsg) {
+            passwordInput.value = "";
+            throw new Error(rateLimitMsg);
+        }
 
         if (!response.ok) {
             const errorMsg = await parseErrorResponse(response);
-            document.getElementById("login-password").value = "";
+            passwordInput.value = "";
             throw new Error(errorMsg);
         }
 
@@ -203,17 +347,21 @@ async function loginUser() {
         closeLoginModal();
 
         document.getElementById("login-username").value = "";
-        document.getElementById("login-password").value = "";
+        passwordInput.value = "";
 
         await fetchZones();
     } catch (err) {
         errorDiv.textContent = err.message;
+    } finally {
+        stopSlowIndicator();
     }
 }
 
 function logoutUser() {
+    const currentUser = localStorage.getItem("username");
     localStorage.removeItem("access_token");
     localStorage.removeItem("username");
+    clearCachedZones(currentUser);
     setLoggedOutView();
     fetchZones();
 }
@@ -225,7 +373,7 @@ async function fetchZones() {
     const isLogged = token && username && !isTokenExpired(token);
 
     const container = document.getElementById("zones-container");
-    container.replaceChildren();
+    if (!container) return;
 
     const loginTrigger = document.getElementById("login-trigger-section");
     const userInfo = document.getElementById("user-info");
@@ -234,6 +382,7 @@ async function fetchZones() {
         if (loginTrigger) loginTrigger.style.display = "block";
         if (userInfo) userInfo.style.display = "none";
 
+        container.replaceChildren();
         const dummyZones = [
             { name: "Домати и пипер", status: "off", watered: "2026-11-10-10:32" },
             { name: "Краставици и тиквички", status: "off", watered: "2026-11-10-10:33" },
@@ -253,9 +402,20 @@ async function fetchZones() {
             ? zones
             : Object.entries(zones).map(([id, z]) => ({ id, ...z }));
 
+        setCachedZones(username, zonesArray);
+        container.replaceChildren();
         zonesArray.forEach(zone => renderZoneCard(zone, container, false));
     } catch (error) {
+        if (error.isRateLimit) {
+            const cached = getCachedZones(username);
+            if (cached && cached.length > 0 && container.children.length === 0) {
+                container.replaceChildren();
+                cached.forEach(zone => renderZoneCard(zone, container, false));
+            }
+            return;
+        }
         console.error("Error fetching zones:", error);
+        showScreenMessage(error.message || "Error fetching zones.", true);
     }
 }
 
@@ -315,7 +475,7 @@ function renderZoneCard(zone, container, isDummy = false) {
             renameBtn.onclick = () => openRenameZoneModal(zone.id, zone.name);
         }
         if (deleteBtn) {
-            deleteBtn.onclick = () => deleteZone(zone.id);
+            deleteBtn.onclick = () => deleteZone(zone.id, zone.name);
         }
     }
 
@@ -327,7 +487,9 @@ async function toggleZone(zoneId) {
         await apiFetch(`/zones/${zoneId}/toggle`, { method: "POST" });
         await fetchZones();
     } catch (err) {
-        alert(err.message);
+        if (!err.isRateLimit) {
+            showScreenMessage(err.message, true);
+        }
     }
 }
 
@@ -362,21 +524,30 @@ async function addZone() {
     }
 }
 
-async function deleteZone(zoneId) {
-    if (!confirm("Are you sure you want to delete this zone?")) return;
+function deleteZone(zoneId, zoneName = "") {
+    openDeleteZoneModal(zoneId, zoneName);
+}
+
+async function handleConfirmDeleteZone() {
+    if (!zonePendingDeleteId) return;
+    const targetId = zonePendingDeleteId;
+    closeDeleteZoneModal();
 
     try {
-        const response = await apiFetch(`/zones/${zoneId}`, {
+        const response = await apiFetch(`/zones/${targetId}`, {
             method: "DELETE"
         });
 
         if (!response.ok) {
-            throw new Error("Failed to delete zone.");
+            const errorMsg = await parseErrorResponse(response);
+            throw new Error(errorMsg);
         }
 
         await fetchZones();
     } catch (err) {
-        alert(err.message);
+        if (!err.isRateLimit) {
+            showScreenMessage(err.message, true);
+        }
     }
 }
 
@@ -438,7 +609,7 @@ function validateZoneName(name) {
         return "Zone name must be at most 60 characters.";
     }
     if (!ZONE_NAME_REGEX.test(name)) {
-        return "Zone name canot contain special characters ";
+        return "Zone name cannot contain special characters.";
     }
     return null;
 }
