@@ -10,7 +10,8 @@ from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
-from routers.auth import limiter, router as auth_router
+from routers.auth import limiter
+from routers.auth import router as auth_router
 from routers.zones import router as zones_router
 
 app = FastAPI(title="Smart Irrigation API")
