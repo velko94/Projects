@@ -89,6 +89,15 @@ async def custom_validation_exception_handler(_request: Request, exc: RequestVal
         content=jsonable_encoder({"detail": cleaned_errors}),
     )
 
+@app.exception_handler(RateLimitExceeded)
+async def custom_rate_limit_handler(_request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        content={
+            "detail": "Too many attempts. Please try again later.",
+            "retry_after": exc.detail,
+        },
+    )
 
 # Register API route modules
 app.include_router(auth.router)

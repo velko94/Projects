@@ -26,6 +26,32 @@ document.addEventListener("DOMContentLoaded", async () => {
     await fetchZones();
 });
 
+function showScreenMessage(message, isError = true) {
+    const banner = document.getElementById("status-banner");
+    if (!banner) return;
+    banner.textContent = message;
+    banner.classList.remove("banner-error", "banner-success");
+    banner.classList.add(isError ? "banner-error" : "banner-success");
+    banner.style.display = "block";
+}
+
+async function notifyIfRateLimited(response) {
+    if (response.status !== 429) return null;
+
+    let message = "Too many attempts. Please try again later.";
+    try {
+        const data = await response.json();
+        if (data && data.detail) {
+            message = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
+        }
+    } catch (_) {
+        // остава стандартното съобщение
+    }
+
+    showScreenMessage(message, true);
+    return message;
+}
+
 /**
  * Centralized API fetch wrapper.
  * Automatically injects headers, handles authorization, and catches expired sessions.
@@ -54,6 +80,13 @@ async function apiFetch(endpoint, options = {}) {
     if (response.status === 401) {
         handleSessionExpiry();
         throw new Error("Unauthorized access. Please log in.");
+    }
+
+    const rateLimitMsg = await notifyIfRateLimited(response);
+    if (rateLimitMsg) {
+        const err = new Error(rateLimitMsg);
+        err.isRateLimit = true;
+        throw err;
     }
 
     return response;
@@ -156,6 +189,12 @@ async function registerUser() {
             body: JSON.stringify({ username, password })
         });
 
+        const rateLimitMsg = await notifyIfRateLimited(response);
+        if (rateLimitMsg) {
+            passwordInput.value = "";
+            throw new Error(rateLimitMsg);
+        }
+
         if (!response.ok) {
             const errorMsg = await parseErrorResponse(response);
             passwordInput.value = "";
@@ -178,7 +217,7 @@ async function registerUser() {
 
 async function loginUser() {
     const usernameInput = document.getElementById("login-username").value;
-    const passwordInput = document.getElementById("login-password").value;
+    const passwordInput = document.getElementById("login-password");
     const errorDiv = document.getElementById("login-error");
     errorDiv.textContent = "";
 
@@ -186,12 +225,18 @@ async function loginUser() {
         const response = await fetch(`${API_URL}/login`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: usernameInput, password: passwordInput })
+            body: JSON.stringify({ username: usernameInput, password: passwordInput.value })
         });
+
+        const rateLimitMsg = await notifyIfRateLimited(response);
+        if (rateLimitMsg) {
+            passwordInput.value = "";
+            throw new Error(rateLimitMsg);
+        }
 
         if (!response.ok) {
             const errorMsg = await parseErrorResponse(response);
-            document.getElementById("login-password").value = "";
+            passwordInput.value = "";
             throw new Error(errorMsg);
         }
 
@@ -203,7 +248,7 @@ async function loginUser() {
         closeLoginModal();
 
         document.getElementById("login-username").value = "";
-        document.getElementById("login-password").value = "";
+        passwordInput.value = "";
 
         await fetchZones();
     } catch (err) {
@@ -327,7 +372,9 @@ async function toggleZone(zoneId) {
         await apiFetch(`/zones/${zoneId}/toggle`, { method: "POST" });
         await fetchZones();
     } catch (err) {
-        alert(err.message);
+        if (!err.isRateLimit) {
+            alert(err.message);
+        }
     }
 }
 
@@ -376,7 +423,9 @@ async function deleteZone(zoneId) {
 
         await fetchZones();
     } catch (err) {
-        alert(err.message);
+        if (!err.isRateLimit) {
+            alert(err.message);
+        }
     }
 }
 
