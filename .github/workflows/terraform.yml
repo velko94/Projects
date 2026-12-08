@@ -19,6 +19,9 @@ jobs:
   validate-and-plan:
     name: Validate & Plan
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: irrigation-api/infra/terraform_aws
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
@@ -43,13 +46,16 @@ jobs:
         run: terraform validate
 
       - name: Terraform Plan
-        run: terraform plan -input=false -out=tfplan
+        run: terraform plan -input=false
 
   apply:
     name: Terraform Apply
     needs: validate-and-plan
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/ACC')
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: irrigation-api/infra/terraform_aws
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
