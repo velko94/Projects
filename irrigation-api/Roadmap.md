@@ -38,7 +38,30 @@
 - [ ] **Watchdog & Health Checks:** Add periodic check (`> 60` min active watering alert/shutoff), `/health` checks, and notifications (AWS CloudWatch / EventBridge / SNS and local Docker `ntfy` + failure counter over VPN).
 - [ ] **Extra CI & Cross-Platform Notes:** Add optional checks (`pip-audit`, `gitleaks`, `ansible-lint`) and note Windows compatibility differences vs. Linux where Ansible/Terraform are tested.
 
-### 4. Standalone Repo, Documentation & Showcase
+### 4. Frontend Visual Refresh (UI & Assets)
+- [ ] **Header, Footer & Favicon:** Add a clean header and footer plus a favicon in `index.html`.
+- [ ] **Nature Palette & Meadow/Greenery Background:** Apply a cohesive green color palette with a meadow/greenery background and contrast overlay/cards so text and controls stay readable.
+- [ ] **Zone Images:** Add images for zones (at least dummy/placeholder/default images for starters).
+
+### 5. Standalone Repo, Documentation & Showcase
 - [ ] **Extract Standalone Repository:** Move the project into its own dedicated repository with clean structure and no leftover local/sensitive artifacts.
 - [ ] **Final `README.md`:** Document architecture, endpoints/domain, `config.js`, local/VM Docker setup (`<VM_IP>:8080`), Ansible usage, and Windows vs. Linux notes.
 - [ ] **LinkedIn Showcase:** Record a short video/GIF demo of the Cloud and Edge setup.
+
+### 🏆 Bonus / Final Boss: Real Hardware & WAN Relay Control (Product-Ready)
+*Goal: Connect real Tuya relays and solenoid valves via an outbound WAN edge controller with strong security, fail-safe protection, and clean multi-tenant/product structure.*
+
+- [ ] **Hardware & Bench Safety Setup:**
+  - Wire Tuya relays with solenoid valves and test on a safe bench/low-load setup before live irrigation.
+  - Document exact relay mapping (`zone_id` -> relay/channel), power ratings, and physical fail-safe behavior.
+- [ ] **Outbound WAN Edge Agent (No Open Inbound Ports):**
+  - Build an edge controller service (Raspberry Pi or equivalent node) that initiates outbound HTTPS requests to the API (poll / long-poll / heartbeat) instead of exposing inbound ports behind NAT/firewall.
+  - Implement a command flow (`queued` -> `acked` / `failed`) with `command_id` idempotency and `expires_at` so stale commands are never replayed late.
+- [ ] **Device Security & Multi-Tenant Readiness:**
+  - Use dedicated per-device credentials/tokens (separate from user login sessions), stored hashed server-side, with token rotation/revocation support.
+  - Track device `last_seen_at`, `online/offline` status, and last relay error per user/tenant for clear UI visibility.
+- [ ] **Local Fail-Safe & Relay Driver Architecture:**
+  - Implement a local fail-safe watchdog on the controller: if WAN/API connectivity drops beyond threshold or runtime exceeds max limit, force valves `OFF` locally and log the event.
+  - Separate `tuya_driver` (relay ON/OFF/state + retries) from `agent` loop and config so hardware calls can be tested/mocked cleanly and swapped or extended later.
+- [ ] **End-to-End Verification:**
+  - Verify `ON` / `OFF` switching from the UI over WAN, command `ack` and UI state sync, simulated internet drop fail-safe shutoff, and `> 60` min over-watering alert/shutoff.
