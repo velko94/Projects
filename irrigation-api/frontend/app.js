@@ -12,6 +12,7 @@ const API_URL =
 
 const ZONE_NAME_REGEX = /^[\p{L}\p{N} _-]+$/u;
 const ZONES_CACHE_PREFIX = "cached_zones_";
+const SLOW_REQUEST_DELAY_MS = 3000;
 
 let zoneBeingRenamedId = null;
 let zonePendingDeleteId = null;
@@ -51,7 +52,6 @@ function setCachedZones(user, zonesArray) {
     try {
         localStorage.setItem(`${ZONES_CACHE_PREFIX}${user}`, JSON.stringify(zonesArray));
     } catch {
-        // игнорираме при пълен storage
     }
 }
 
@@ -60,8 +60,33 @@ function clearCachedZones(user) {
     try {
         localStorage.removeItem(`${ZONES_CACHE_PREFIX}${user}`);
     } catch {
-        // игнорираме
     }
+}
+
+function startSlowRequestIndicator(message = "Working on it (response is taking a moment)...") {
+    const banner = document.getElementById("status-banner");
+    let shown = false;
+
+    const timerId = setTimeout(() => {
+        if (!banner) return;
+        if (banner.style.display === "block" && banner.classList.contains("banner-error")) {
+            return;
+        }
+        shown = true;
+        banner.textContent = message;
+        banner.classList.remove("banner-error", "banner-success");
+        banner.classList.add("banner-info");
+        banner.style.display = "block";
+    }, SLOW_REQUEST_DELAY_MS);
+
+    return () => {
+        clearTimeout(timerId);
+        if (shown && banner && banner.classList.contains("banner-info")) {
+            banner.style.display = "none";
+            banner.textContent = "";
+            banner.classList.remove("banner-info");
+        }
+    };
 }
 
 function showScreenMessage(message, isError = true) {
@@ -69,7 +94,7 @@ function showScreenMessage(message, isError = true) {
     if (!banner) return;
 
     banner.textContent = message;
-    banner.classList.remove("banner-error", "banner-success");
+    banner.classList.remove("banner-error", "banner-success", "banner-info");
     banner.classList.add(isError ? "banner-error" : "banner-success");
     banner.style.display = "block";
 
@@ -82,7 +107,7 @@ function showScreenMessage(message, isError = true) {
         banner.textContent = "";
         banner.classList.remove("banner-error", "banner-success");
         statusBannerTimer = null;
-    }, 5000);
+    }, 500);
 }
 
 async function notifyIfRateLimited(response) {
@@ -95,7 +120,6 @@ async function notifyIfRateLimited(response) {
             message = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
         }
     } catch (_) {
-        // остава стандартното съобщение
     }
 
     showScreenMessage(message, true);
@@ -122,24 +146,29 @@ async function apiFetch(endpoint, options = {}) {
         headers["Authorization"] = `Bearer ${token}`;
     }
 
-    const response = await fetch(`${API_URL}${endpoint}`, {
-        ...options,
-        headers
-    });
+    const stopSlowIndicator = startSlowRequestIndicator();
+    try {
+        const response = await fetch(`${API_URL}${endpoint}`, {
+            ...options,
+            headers
+        });
 
-    if (response.status === 401) {
-        handleSessionExpiry();
-        throw new Error("Unauthorized access. Please log in.");
+        if (response.status === 401) {
+            handleSessionExpiry();
+            throw new Error("Unauthorized access. Please log in.");
+        }
+
+        const rateLimitMsg = await notifyIfRateLimited(response);
+        if (rateLimitMsg) {
+            const err = new Error(rateLimitMsg);
+            err.isRateLimit = true;
+            throw err;
+        }
+
+        return response;
+    } finally {
+        stopSlowIndicator();
     }
-
-    const rateLimitMsg = await notifyIfRateLimited(response);
-    if (rateLimitMsg) {
-        const err = new Error(rateLimitMsg);
-        err.isRateLimit = true;
-        throw err;
-    }
-
-    return response;
 }
 
 /**
@@ -248,6 +277,7 @@ async function registerUser() {
     const errorDiv = document.getElementById("reg-error");
     errorDiv.textContent = "";
 
+    const stopSlowIndicator = startSlowRequestIndicator("Registering via AWS, please wait...");
     try {
         const response = await fetch(`${API_URL}/register`, {
             method: "POST",
@@ -278,6 +308,8 @@ async function registerUser() {
         }, 1500);
     } catch (err) {
         errorDiv.textContent = err.message;
+    } finally {
+        stopSlowIndicator();
     }
 }
 
@@ -287,6 +319,7 @@ async function loginUser() {
     const errorDiv = document.getElementById("login-error");
     errorDiv.textContent = "";
 
+    const stopSlowIndicator = startSlowRequestIndicator("Signing in via AWS, please wait...");
     try {
         const response = await fetch(`${API_URL}/login`, {
             method: "POST",
@@ -319,6 +352,8 @@ async function loginUser() {
         await fetchZones();
     } catch (err) {
         errorDiv.textContent = err.message;
+    } finally {
+        stopSlowIndicator();
     }
 }
 
