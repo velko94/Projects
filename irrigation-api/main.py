@@ -31,3 +31,4 @@ app.include_router(auth_router)
 app.include_router(zones_router)
 
 handler = Mangum(app, api_gateway_base_path="/PROD")
+
