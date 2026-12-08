@@ -11,10 +11,18 @@ const API_URL =
         : `${window.location.origin}/api/v1`);
 
 const ZONE_NAME_REGEX = /^[\p{L}\p{N} _-]+$/u;
+const ZONES_CACHE_PREFIX = "cached_zones_";
 
 let zoneBeingRenamedId = null;
+let zonePendingDeleteId = null;
+let statusBannerTimer = null;
 
 document.addEventListener("DOMContentLoaded", async () => {
+    const confirmDeleteBtn = document.getElementById("confirm-delete-zone-btn");
+    if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener("click", handleConfirmDeleteZone);
+    }
+
     const token = localStorage.getItem("access_token");
     const username = localStorage.getItem("username");
 
@@ -26,13 +34,55 @@ document.addEventListener("DOMContentLoaded", async () => {
     await fetchZones();
 });
 
+function getCachedZones(user) {
+    if (!user) return null;
+    try {
+        const raw = localStorage.getItem(`${ZONES_CACHE_PREFIX}${user}`);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+function setCachedZones(user, zonesArray) {
+    if (!user) return;
+    try {
+        localStorage.setItem(`${ZONES_CACHE_PREFIX}${user}`, JSON.stringify(zonesArray));
+    } catch {
+        // игнорираме при пълен storage
+    }
+}
+
+function clearCachedZones(user) {
+    if (!user) return;
+    try {
+        localStorage.removeItem(`${ZONES_CACHE_PREFIX}${user}`);
+    } catch {
+        // игнорираме
+    }
+}
+
 function showScreenMessage(message, isError = true) {
     const banner = document.getElementById("status-banner");
     if (!banner) return;
+
     banner.textContent = message;
     banner.classList.remove("banner-error", "banner-success");
     banner.classList.add(isError ? "banner-error" : "banner-success");
     banner.style.display = "block";
+
+    if (statusBannerTimer) {
+        clearTimeout(statusBannerTimer);
+    }
+
+    statusBannerTimer = setTimeout(() => {
+        banner.style.display = "none";
+        banner.textContent = "";
+        banner.classList.remove("banner-error", "banner-success");
+        statusBannerTimer = null;
+    }, 5000);
 }
 
 async function notifyIfRateLimited(response) {
@@ -159,6 +209,22 @@ function closeRenameZoneModal() {
     toggleModal("rename-zone-modal", false);
 }
 
+function openDeleteZoneModal(zoneId, zoneName = "") {
+    zonePendingDeleteId = zoneId;
+    const textEl = document.getElementById("delete-zone-text");
+    if (textEl) {
+        textEl.textContent = zoneName
+            ? `Are you sure you want to delete "${zoneName}"?`
+            : "Are you sure you want to delete this zone?";
+    }
+    toggleModal("delete-zone-modal", true);
+}
+
+function closeDeleteZoneModal() {
+    zonePendingDeleteId = null;
+    toggleModal("delete-zone-modal", false);
+}
+
 async function parseErrorResponse(response) {
     try {
         const errData = await response.json();
@@ -257,8 +323,10 @@ async function loginUser() {
 }
 
 function logoutUser() {
+    const currentUser = localStorage.getItem("username");
     localStorage.removeItem("access_token");
     localStorage.removeItem("username");
+    clearCachedZones(currentUser);
     setLoggedOutView();
     fetchZones();
 }
@@ -270,7 +338,7 @@ async function fetchZones() {
     const isLogged = token && username && !isTokenExpired(token);
 
     const container = document.getElementById("zones-container");
-    container.replaceChildren();
+    if (!container) return;
 
     const loginTrigger = document.getElementById("login-trigger-section");
     const userInfo = document.getElementById("user-info");
@@ -279,6 +347,7 @@ async function fetchZones() {
         if (loginTrigger) loginTrigger.style.display = "block";
         if (userInfo) userInfo.style.display = "none";
 
+        container.replaceChildren();
         const dummyZones = [
             { name: "Домати и пипер", status: "off", watered: "2026-11-10-10:32" },
             { name: "Краставици и тиквички", status: "off", watered: "2026-11-10-10:33" },
@@ -298,9 +367,20 @@ async function fetchZones() {
             ? zones
             : Object.entries(zones).map(([id, z]) => ({ id, ...z }));
 
+        setCachedZones(username, zonesArray);
+        container.replaceChildren();
         zonesArray.forEach(zone => renderZoneCard(zone, container, false));
     } catch (error) {
+        if (error.isRateLimit) {
+            const cached = getCachedZones(username);
+            if (cached && cached.length > 0 && container.children.length === 0) {
+                container.replaceChildren();
+                cached.forEach(zone => renderZoneCard(zone, container, false));
+            }
+            return;
+        }
         console.error("Error fetching zones:", error);
+        showScreenMessage(error.message || "Error fetching zones.", true);
     }
 }
 
@@ -360,7 +440,7 @@ function renderZoneCard(zone, container, isDummy = false) {
             renameBtn.onclick = () => openRenameZoneModal(zone.id, zone.name);
         }
         if (deleteBtn) {
-            deleteBtn.onclick = () => deleteZone(zone.id);
+            deleteBtn.onclick = () => deleteZone(zone.id, zone.name);
         }
     }
 
@@ -373,7 +453,7 @@ async function toggleZone(zoneId) {
         await fetchZones();
     } catch (err) {
         if (!err.isRateLimit) {
-            alert(err.message);
+            showScreenMessage(err.message, true);
         }
     }
 }
@@ -409,22 +489,29 @@ async function addZone() {
     }
 }
 
-async function deleteZone(zoneId) {
-    if (!confirm("Are you sure you want to delete this zone?")) return;
+function deleteZone(zoneId, zoneName = "") {
+    openDeleteZoneModal(zoneId, zoneName);
+}
+
+async function handleConfirmDeleteZone() {
+    if (!zonePendingDeleteId) return;
+    const targetId = zonePendingDeleteId;
+    closeDeleteZoneModal();
 
     try {
-        const response = await apiFetch(`/zones/${zoneId}`, {
+        const response = await apiFetch(`/zones/${targetId}`, {
             method: "DELETE"
         });
 
         if (!response.ok) {
-            throw new Error("Failed to delete zone.");
+            const errorMsg = await parseErrorResponse(response);
+            throw new Error(errorMsg);
         }
 
         await fetchZones();
     } catch (err) {
         if (!err.isRateLimit) {
-            alert(err.message);
+            showScreenMessage(err.message, true);
         }
     }
 }
@@ -487,7 +574,7 @@ function validateZoneName(name) {
         return "Zone name must be at most 60 characters.";
     }
     if (!ZONE_NAME_REGEX.test(name)) {
-        return "Zone name canot contain special characters ";
+        return "Zone name cannot contain special characters.";
     }
     return null;
 }
