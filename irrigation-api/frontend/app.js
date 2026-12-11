@@ -1,7 +1,7 @@
 /**
- * Frontend application logic for the Smart Irrigation system.
- * Built with Vanilla JavaScript, modular API wrapper, centralized auth handling,
- * and dynamic UI rendering.
+- Frontend application logic for the Smart Irrigation system.
+- Built with Vanilla JavaScript, modular API wrapper, centralized auth handling,
+- and dynamic UI rendering.
  */
 
 const API_URL =
@@ -69,9 +69,6 @@ function startSlowRequestIndicator(message = "Working on it (response is taking 
 
     const timerId = setTimeout(() => {
         if (!banner) return;
-        if (banner.style.display === "block" && banner.classList.contains("banner-error")) {
-            return;
-        }
         shown = true;
         banner.textContent = message;
         banner.classList.remove("banner-error", "banner-success");
@@ -107,7 +104,7 @@ function showScreenMessage(message, isError = true) {
         banner.textContent = "";
         banner.classList.remove("banner-error", "banner-success");
         statusBannerTimer = null;
-    }, 500);
+    }, 2500);
 }
 
 async function notifyIfRateLimited(response) {
@@ -127,8 +124,8 @@ async function notifyIfRateLimited(response) {
 }
 
 /**
- * Centralized API fetch wrapper.
- * Automatically injects headers, handles authorization, and catches expired sessions.
+- Centralized API fetch wrapper.
+- Automatically injects headers, handles authorization, and catches expired sessions.
  */
 async function apiFetch(endpoint, options = {}) {
     const token = localStorage.getItem("access_token");
@@ -172,7 +169,7 @@ async function apiFetch(endpoint, options = {}) {
 }
 
 /**
- * Handles expired sessions by clearing storage and resetting UI state.
+- Handles expired sessions by clearing storage and resetting UI state.
  */
 function handleSessionExpiry() {
     localStorage.removeItem("access_token");
@@ -305,7 +302,7 @@ async function registerUser() {
             openLoginModal();
             document.getElementById("login-username").value = username;
             errorDiv.style.color = "";
-        }, 1500);
+        }, 300);
     } catch (err) {
         errorDiv.textContent = err.message;
     } finally {
@@ -319,7 +316,7 @@ async function loginUser() {
     const errorDiv = document.getElementById("login-error");
     errorDiv.textContent = "";
 
-    const stopSlowIndicator = startSlowRequestIndicator("Signing in via AWS, please wait...");
+    const stopSlowIndicator = startSlowRequestIndicator("Signing in, please wait...");
     try {
         const response = await fetch(`${API_URL}/login`, {
             method: "POST",

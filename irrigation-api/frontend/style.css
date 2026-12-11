@@ -284,13 +284,38 @@ input[type="password"] {
 }
 
 #status-banner.banner-info {
-    background-color: #1e293b;
-    color: #e2e8f0;
-    border-left: 4px solid #38bdf8;
-    animation: slowPulse 1.4s ease-in-out infinite;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: auto;
+    min-width: 280px;
+    max-width: 90vw;
+    margin: 0;
+    padding: 14px 22px;
+    z-index: 2000;
+    background-color: #0f3460;
+    color: #ffffff;
+    border: 2px solid #38bdf8;
+    border-radius: 10px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8);
 }
 
-@keyframes slowPulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.65; }
+#status-banner.banner-info::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #38bdf8;
+    border-radius: 50%;
+    animation: spinLoader 0.8s linear infinite;
+    flex-shrink: 0;
+}
+
+@keyframes spinLoader {
+    to { transform: rotate(360deg); }
 }
