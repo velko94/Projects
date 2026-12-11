@@ -52,6 +52,7 @@
             </form>
         </div>
     </div>
+
     <!-- Rename Zone Modal -->
     <div id="rename-zone-modal" class="modal">
         <div class="modal-content card">
@@ -82,6 +83,19 @@
         </div>
     </div>
 
+    <!-- Delete Zone Confirm Modal -->
+    <div id="delete-zone-modal" class="modal">
+        <div class="modal-content card">
+            <span class="close-btn" onclick="closeDeleteZoneModal()">&times;</span>
+            <h3>Delete Zone</h3>
+            <p id="delete-zone-text">Are you sure you want to delete this zone?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-danger" id="confirm-delete-zone-btn">Delete</button>
+                <button type="button" class="btn-secondary" onclick="closeDeleteZoneModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
     <!-- HTML Template for dynamic zone cards -->
     <template id="zone-card-template">
         <div class="card">
@@ -97,7 +111,9 @@
     <!-- Central dashboard grid for zones -->
     <div class="grid" id="zones-container"></div>
 
-   <script src="config.js"></script>
-   <script src="app.js"></script>
+    <div id="status-banner" role="alert"></div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>

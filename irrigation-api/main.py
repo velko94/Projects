@@ -16,7 +16,6 @@ from mangum import Mangum
 from slowapi import Limiter, _rate_limit_exceeded_handler  # type: ignore
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
-
 from backend.config import IS_AWS_LAMBDA
 from database.factory import init_db
 from routers import auth, zones
