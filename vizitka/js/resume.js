@@ -253,7 +253,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.addEventListener("click", (event) => {
     const openButton = event.target.closest(".cert-open-btn");
-
+    const target = event.target;
     if (openButton) {
       event.preventDefault();
       event.stopPropagation();
@@ -268,8 +268,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
       return;
     }
-
-    const card = event.target.closest(".cert-card[data-cert-src]");
+     if (!(target instanceof Element)) return;
+      const card = event.target.closest(".cert-card[data-cert-src]");
 
     if (!card) return;
     if (event.target.closest("a")) return;

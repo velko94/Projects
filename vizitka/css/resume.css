@@ -2,12 +2,12 @@
   --sidebar-bg: #2a1a0e;
   --sidebar-border: rgba(42, 26, 14, 0.14);
 
-  --page-bg: #eee8dc;
-  --card-bg: #f8f3e8;
-  --card-border: #d8cdbb;
+  --page-bg: #e5ddce;
+  --card-bg: #f5eedf;
+  --card-border: #cfc2ad;
 
-  --text-main: #24201b;
-  --text-muted: #4b443b;
+  --text-main: #211b15;
+  --text-muted: #383127;
 
   --accent: #d98218;
   --accent-hover: #a85e0a;
@@ -1271,4 +1271,21 @@ p {
 .project-featured,
 .project-side-block {
     border-color: var(--card-border);
+}
+/* Improved text contrast — without changing layout or typography */
+
+p,
+.info-card p,
+.story-card p,
+.project-featured-intro,
+.ai-workflow p,
+.exp-list li {
+    color: var(--text-muted);
+}
+
+.info-card h3,
+.story-card h3,
+.project-featured-main h4,
+.project-side-block h4 {
+    color: var(--text-main);
 }
