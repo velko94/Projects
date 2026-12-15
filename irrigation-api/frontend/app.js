@@ -445,7 +445,7 @@ function renderZoneCard(zone, container, isDummy = false) {
         statusEl.className = "status off";
         statusEl.textContent = "OFF";
         setWateredLines(wateredEl, [`Last watered: ${zone.watered}`]);
-        toggleBtn.textContent = "Login to control";
+        toggleBtn.textContent = "Login or Register to control";
         toggleBtn.onclick = () => openLoginModal();
         if (renameBtn) renameBtn.style.display = "none";
         if (deleteBtn) deleteBtn.style.display = "none";
