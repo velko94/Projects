@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const navLinks = document.querySelectorAll(".nav-link");
   const sections = document.querySelectorAll("main .section");
 
-  // Синхронизиране на надписите/линковете към data-cert-src на всяка карта
+
   document.querySelectorAll(".cert-card[data-cert-src]").forEach((card) => {
     const source = card.dataset.certSrc;
     const title = card.dataset.certTitle || "Certificate";
@@ -21,6 +21,22 @@ document.addEventListener("DOMContentLoaded", () => {
     const button = card.querySelector(".cert-open-btn");
     const captionLink = card.querySelector(".cert-caption");
     const obj = card.querySelector(".cert-pdf-frame");
+    const projectsButton = document.querySelector('.hero-actions a[href="#projects"]');
+
+projectsButton?.addEventListener("click", (event) => {
+    const projectsSection = document.getElementById("projects");
+
+    if (!projectsSection) return;
+
+    event.preventDefault();
+
+    projectsSection.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+    });
+
+    history.replaceState(null, "", "#projects");
+});
 
     if (!source) return;
 
@@ -29,7 +45,6 @@ document.addEventListener("DOMContentLoaded", () => {
       button.setAttribute("type", "button");
     }
 
-    // Единствената промяна спрямо предния ти код: (PDF) се добавя само ако data-cert-type е "pdf"
     if (captionLink) {
       captionLink.href = source;
       captionLink.textContent = isPdf ? `${title} (PDF)` : title;

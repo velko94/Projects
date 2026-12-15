@@ -1289,3 +1289,8 @@ p,
 .project-side-block h4 {
     color: var(--text-main);
 }
+
+.main-content > section,
+.main-content > hr { max-width: 1400px; margin-left: auto; margin-right: auto; }
+#experience .exp-list { column-count: 2; column-width: auto; }
+.prose-card { column-count: 2; column-width: auto; }
