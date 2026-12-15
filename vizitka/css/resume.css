@@ -1294,3 +1294,12 @@ p,
 .main-content > hr { max-width: 1400px; margin-left: auto; margin-right: auto; }
 #experience .exp-list { column-count: 2; column-width: auto; }
 .prose-card { column-count: 2; column-width: auto; }
+
+.project-more { margin-top: 1rem; }
+.project-more > summary { cursor: pointer; font-weight: 700; color: var(--accent-hover); padding: .4rem 0; }
+.project-more[open] > summary { margin-bottom: 1rem; }
+
+/* Experience: first 6 points, rest on demand */
+.exp-list.is-collapsed li:nth-child(n+7) { display: none; }
+.exp-toggle { background: none; border: 0; padding: 0; margin-top: .6rem; color: var(--accent-hover); font: inherit; font-weight: 700; cursor: pointer; }
+#experience .exp-toggle { grid-column: 2; }

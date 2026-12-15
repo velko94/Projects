@@ -315,5 +315,21 @@ projectsButton?.addEventListener("click", (event) => {
     }
   });
 
+  // Experience: collapse long lists
+document.querySelectorAll("#experience .exp-list").forEach((list) => {
+  const total = list.children.length;
+  if (total <= 6) return;
+  list.classList.add("is-collapsed");
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "exp-toggle";
+  btn.textContent = `Show all ${total} points`;
+  btn.addEventListener("click", () => {
+    const collapsed = list.classList.toggle("is-collapsed");
+    btn.textContent = collapsed ? `Show all ${total} points` : "Show less";
+  });
+  list.after(btn);
+});
+
   console.log("Velko portfolio JavaScript loaded successfully.");
 });
