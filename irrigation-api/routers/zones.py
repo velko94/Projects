@@ -16,6 +16,7 @@ from backend.config import API_KEY, API_KEY_NAME
 from backend.security import verify_jwt_token
 from database.factory import get_zone_repository
 from routers.auth import limiter
+from watchdog import run_watchdog
 
 router = APIRouter(prefix="/api/v1", tags=["Zones"])
 
@@ -137,3 +138,12 @@ def rename_zone(
     if not updated:
         raise HTTPException(status_code=404, detail="Zone not found.")
     return {"message": f"Zone {zone_id} renamed successfully.", "zone": updated}
+
+
+
+@router.post("/zones/watchdog", dependencies=[Depends(verify_api_key)])
+@limiter.limit("10/minute")
+def trigger_watchdog(request: Request):
+    """Runs the >60 min active watering watchdog, shuts off stale zones, and sends alerts."""
+    utils.dummy_request_use(request)
+    return run_watchdog()

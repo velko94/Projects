@@ -66,7 +66,7 @@ Tracking document for open issues, security/hardware risks, and pending setup it
 
 - **[NOTE-001] Control plane vs. real hardware execution**
   - **Area:** `architecture` / `edge`
-  - **Notes:** The main repository currently acts primarily as a control plane (`toggle` updates database state; `telemetry` currently returns a message without persisting full sensor history, with no controller firmware in this repo). If firmware lives in a separate repository, link it clearly in `README.md`.
+  - **Notes:** The main repository currently acts primarily as a control plane (`toggle` updates database state; `telemetry` currently returns a message without persisting full sensor history, with no controller firmware in this repo). If firmware lives in a separate repository, link it clearly in `../README.md`.
 
 - **[NOTE-002] Zone switching & relay protection (cooldown, idempotency, UI lock)**
   - **Area:** `backend` / `frontend` / `edge`

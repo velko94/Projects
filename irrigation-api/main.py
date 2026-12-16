@@ -19,6 +19,7 @@ from slowapi.util import get_remote_address
 from backend.config import IS_AWS_LAMBDA
 from database.factory import init_db
 from routers import auth, zones
+from routers import health
 
 
 @asynccontextmanager
@@ -92,7 +93,7 @@ async def custom_validation_exception_handler(_request: Request, exc: RequestVal
 # Register API route modules
 app.include_router(auth.router)
 app.include_router(zones.router)
-
+app.include_router(health.router)
 
 asgi_handler = Mangum(app, api_gateway_base_path="/PROD" if IS_AWS_LAMBDA else "")
 

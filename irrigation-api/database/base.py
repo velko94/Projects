@@ -41,6 +41,12 @@ class BaseZoneRepository(ABC):
     @abstractmethod
     def delete_zone(self, zone_id: int, owner: str = None) -> bool:  # type: ignore
         """Deletes an irrigation zone by its ID."""
+
     @abstractmethod
     def rename_zone(self, zone_id: int, new_name: str, owner: str | None = None) -> dict | None:
         """Renames an irrigation zone by its ID."""
+
+
+def shutoff_stale_zones(self, max_seconds: int = 3600) -> list[dict]:
+    """Stops zones active longer than max_seconds and returns stopped zones."""
+    raise NotImplementedError

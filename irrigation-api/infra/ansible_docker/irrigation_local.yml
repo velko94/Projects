@@ -67,6 +67,7 @@
         - {src: "{{local_project_dir}}/requirements.txt", dest: "{{staging_dir}}/requirements.txt"}
         - {src: "{{local_project_dir}}/main.py", dest: "{{staging_dir}}/main.py"}
         - {src: "{{local_project_dir}}/utils.py", dest: "{{staging_dir}}/utils.py"}
+        - { src: "{{local_project_dir}}/watchdog.py", dest: "{{staging_dir}}/watchdog.py"}
         - {src: "{{local_project_dir}}/infra/docker-compose.yaml", dest: "{{staging_dir}}/infra/docker-compose.yaml"}
 
     - name: Clean target project directory on VM
