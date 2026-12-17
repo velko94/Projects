@@ -1,0 +1,112 @@
+name: Universal_Quality_Gate
+
+on:
+  push:
+    branches: [ "ACC", "master", "main", "dev" ]
+  pull_request:
+    branches: [ "ACC", "master", "main", "dev" ]
+
+jobs:
+  code-and-syntax-checks:
+    name: Basic Syntax & Quality Gate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install Python linters & audit tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff yamllint sqlfluff pip-audit
+
+      - name: Install Node syntax & lint tools (HTML / CSS / JS)
+        run: |
+          npm install -g htmlhint stylelint stylelint-config-standard eslint @eslint/js
+
+      # 1. YAML
+      - name: Lint YAML files
+        run: |
+          if find . -maxdepth 5 \( -name "*.yml" -o -name "*.yaml" \) -not -path "*/.*" | grep -q .; then
+            yamllint -d relaxed .
+          else
+            echo "No YAML files found, skipping yamllint."
+          fi
+
+      # 2. Python
+      - name: Lint & format check Python files
+        run: |
+          if find . -maxdepth 5 -name "*.py" -not -path "*/.*" | grep -q .; then
+            ruff check .
+            ruff format --check .
+          else
+            echo "No Python files found, skipping ruff."
+          fi
+
+      - name: Audit Python dependencies (non-blocking)
+        continue-on-error: true
+        run: |
+          if find . -maxdepth 4 -name "requirements*.txt" -o -name "pyproject.toml" | grep -q .; then
+            pip-audit
+          else
+            echo "No Python dependency manifest found, skipping pip-audit."
+          fi
+
+      # 3. HTML
+      - name: Lint HTML files
+        run: |
+          if find . -maxdepth 5 -name "*.html" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
+            htmlhint "**/*.html"
+          else
+            echo "No HTML files found, skipping htmlhint."
+          fi
+
+      # 4. CSS
+      - name: Lint CSS files
+        run: |
+          if find . -maxdepth 5 -name "*.css" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
+            npx stylelint "**/*.css" --config-basedir "$(npm root -g)" --extends stylelint-config-standard
+          else
+            echo "No CSS files found, skipping stylelint."
+          fi
+
+      # 5. JavaScript (syntax check + ESLint)
+      - name: Syntax check & lint JS files
+        run: |
+          JS_FILES=$(find . -maxdepth 5 -name "*.js" -not -path "*/node_modules/*" -not -path "*/.*" || true)
+          if [ -n "$JS_FILES" ]; then
+            for f in $JS_FILES; do
+              node --check "$f"
+            done
+            npx eslint $JS_FILES
+          else
+            echo "No JS files found, skipping JS checks."
+          fi
+
+      # 6. SQL
+      - name: Lint SQL files
+        run: |
+          if find . -maxdepth 5 -name "*.sql" -not -path "*/.*" | grep -q .; then
+            sqlfluff lint --dialect postgres .
+          else
+            echo "No SQL files found, skipping sqlfluff."
+          fi
+
+      # 7. Secret scan (non-blocking at first)
+      - name: Scan for secrets with gitleaks (non-blocking)
+        uses: gitleaks/gitleaks-action@v2
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
