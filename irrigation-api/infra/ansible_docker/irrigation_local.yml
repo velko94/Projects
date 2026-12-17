@@ -133,4 +133,5 @@
           job: >-
             docker exec -e NTFY_TOPIC="{{ ntfy_topic | default('ravna-watchdog-test') }}"
             irrigation-BE python -c "from watchdog import run_watchdog; run_watchdog()"
-            >> /var/log/ravna-watchdog.log 2>&1"ravna-watchdog-test\") }}" irrigation-BE python -c "from watchdog import run_watchdog; run_watchdog()" >> /var/log/ravna-watchdog.log 2>&1'
+            >> /var/log/ravna-watchdog.log 2>&1"ravna-watchdog-test\") }}" irrigation-BE python -c "from watchdog import run_watchdog; run_watchdog()" 
+            >> /var/log/ravna-watchdog.log 2>&1'

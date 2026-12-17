@@ -32,8 +32,10 @@ jobs:
           terraform validate
 
       - name: Optional gitleaks secret scan
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v4
         continue-on-error: false
+        with:
+          fetch-depth: 0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
