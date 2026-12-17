@@ -32,7 +32,7 @@ jobs:
           terraform validate
 
       - name: Optional gitleaks secret scan
-        uses: gitleaks/gitleaks-action@v4
+        uses: gitleaks/gitleaks-action@v2
         continue-on-error: false
         with:
           fetch-depth: 0
