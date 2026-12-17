@@ -179,4 +179,3 @@ jobs:
           finally:
               app.dependency_overrides.clear()
           print("Smoke check passed!")
-          '
