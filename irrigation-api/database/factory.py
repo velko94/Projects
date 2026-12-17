@@ -23,6 +23,7 @@ def init_db() -> None:
         if table is not None:
             table.load()
 
+
 def get_db_type() -> str:
     """Determines which database backend to use based on environment configuration."""
     db_type = os.getenv("DB_TYPE", "").lower()
@@ -61,6 +62,7 @@ def get_zone_repository() -> BaseZoneRepository:
     if db_type == "postgres":
         try:
             from database.postgres_repo import PostgresZoneRepository
+
             return PostgresZoneRepository()
         except ImportError as e:
             raise RuntimeError("PostgreSQL repository selected, but required dependencies are missing.") from e

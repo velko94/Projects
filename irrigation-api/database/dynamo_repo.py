@@ -10,7 +10,6 @@ from decimal import Decimal
 import boto3
 from boto3.dynamodb.conditions import Attr
 from fastapi import HTTPException
-from datetime import datetime
 
 from database.base import BaseUserRepository, BaseZoneRepository
 from database.zone_schema import (
@@ -246,9 +245,7 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
             existing_zones = self.get_zones_by_user(zone_owner)
             for existing_id, z_data in existing_zones.items():
                 if existing_id != zone_id and z_data.get("name") == new_name:
-                    raise HTTPException(
-                        status_code=400, detail="A zone with this name already exists!"
-                    )
+                    raise HTTPException(status_code=400, detail="A zone with this name already exists!")
 
         self.table.update_item(
             Key={"zone_id": zone_id},

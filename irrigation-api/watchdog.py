@@ -1,7 +1,7 @@
-from datetime import datetime
 import json
 import os
 import time
+from datetime import datetime
 from urllib import error, request
 
 from backend.config import IS_AWS_LAMBDA
@@ -87,6 +87,7 @@ def _get_active_and_stop_postgres(max_seconds: int, current_time: float, event_t
 
 def _get_active_and_stop_dynamo(max_seconds: int, current_time: float, event_time: str) -> list[dict]:
     from boto3.dynamodb.conditions import Attr
+
     from database.dynamo_repo import DynamoZoneRepository
     from database.zone_schema import DEFAULT_STATUS, zone_to_dict
 
@@ -113,10 +114,7 @@ def _get_active_and_stop_dynamo(max_seconds: int, current_time: float, event_tim
             duration = format_duration(elapsed_seconds)
             table.update_item(
                 Key={"zone_id": zone_id},
-                UpdateExpression=(
-                    "SET #st = :s, last_watered = :w, "
-                    "last_watered_duration = :d, started_at = :sa"
-                ),
+                UpdateExpression=("SET #st = :s, last_watered = :w, last_watered_duration = :d, started_at = :sa"),
                 ExpressionAttributeNames={"#st": "status"},
                 ExpressionAttributeValues={
                     ":s": DEFAULT_STATUS,

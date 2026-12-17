@@ -16,10 +16,10 @@ from mangum import Mangum
 from slowapi import Limiter, _rate_limit_exceeded_handler  # type: ignore
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
+
 from backend.config import IS_AWS_LAMBDA
 from database.factory import init_db
-from routers import auth, zones
-from routers import health
+from routers import auth, health, zones
 
 
 @asynccontextmanager
@@ -79,8 +79,7 @@ async def custom_validation_exception_handler(_request: Request, exc: RequestVal
         err_dict.pop("input", None)  # type: ignore
         if "ctx" in err_dict and isinstance(err_dict["ctx"], dict):
             err_dict["ctx"] = {
-                key: (str(val) if isinstance(val, Exception) else val)
-                for key, val in err_dict["ctx"].items()
+                key: (str(val) if isinstance(val, Exception) else val) for key, val in err_dict["ctx"].items()
             }
         cleaned_errors.append(err_dict)
 

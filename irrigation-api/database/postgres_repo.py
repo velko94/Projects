@@ -3,12 +3,13 @@ PostgreSQL repository implementation using SQLAlchemy.
 Handles database initialization, user persistence, and irrigation zone CRUD operations.
 """
 
+import time
+
 from fastapi import HTTPException
 from sqlalchemy import text
+
 from database.base import BaseUserRepository, BaseZoneRepository
 from database.connection import SessionLocal, User
-from datetime import datetime
-import time
 from database.zone_schema import (
     DEFAULT_LAST_WATERED,
     DEFAULT_STATUS,
@@ -208,9 +209,7 @@ class PostgresZoneRepository(BaseZoneRepository):
                 .first()
             )
             if duplicate:
-                raise HTTPException(
-                    status_code=400, detail="A zone with this name already exists!"
-                )
+                raise HTTPException(status_code=400, detail="A zone with this name already exists!")
 
             zone.name = new_name
             db.commit()

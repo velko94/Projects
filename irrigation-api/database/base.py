@@ -19,7 +19,6 @@ class BaseUserRepository(ABC):
         """Persists a new user with a hashed password."""
 
 
-
 class BaseZoneRepository(ABC):
     """Abstract base class defining the required contract for irrigation zone management."""
 
@@ -53,10 +52,10 @@ class BaseZoneRepository(ABC):
 
     @abstractmethod
     def mark_zone_stopped(
-            self,
-            zone_id: int,
-            event_time: str,
-            duration: str,
-            owner: str | None = None,
+        self,
+        zone_id: int,
+        event_time: str,
+        duration: str,
+        owner: str | None = None,
     ) -> dict | None:
         """Marks a zone as off and updates last_watered and last_watered_duration."""

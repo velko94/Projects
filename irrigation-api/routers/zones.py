@@ -140,7 +140,6 @@ def rename_zone(
     return {"message": f"Zone {zone_id} renamed successfully.", "zone": updated}
 
 
-
 @router.post("/zones/watchdog", dependencies=[Depends(verify_api_key)])
 @limiter.limit("10/minute")
 def trigger_watchdog(request: Request):
