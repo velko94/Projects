@@ -19,6 +19,7 @@ class BaseUserRepository(ABC):
         """Persists a new user with a hashed password."""
 
 
+
 class BaseZoneRepository(ABC):
     """Abstract base class defining the required contract for irrigation zone management."""
 
@@ -46,7 +47,16 @@ class BaseZoneRepository(ABC):
     def rename_zone(self, zone_id: int, new_name: str, owner: str | None = None) -> dict | None:
         """Renames an irrigation zone by its ID."""
 
+    @abstractmethod
+    def get_active_zones(self) -> list[dict]:
+        """Returns currently active ('on') zones with their started_at timestamps."""
 
-def shutoff_stale_zones(self, max_seconds: int = 3600) -> list[dict]:
-    """Stops zones active longer than max_seconds and returns stopped zones."""
-    raise NotImplementedError
+    @abstractmethod
+    def mark_zone_stopped(
+            self,
+            zone_id: int,
+            event_time: str,
+            duration: str,
+            owner: str | None = None,
+    ) -> dict | None:
+        """Marks a zone as off and updates last_watered and last_watered_duration."""
