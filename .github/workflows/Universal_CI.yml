@@ -76,7 +76,8 @@ jobs:
       - name: Lint CSS files
         run: |
           if find . -maxdepth 5 -name "*.css" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
-            npx stylelint "**/*.css" --config-basedir "$(npm root -g)" --extends stylelint-config-standard
+            NODE_PATH="$(npm root -g)" npx stylelint "**/*.css" \
+              --config '{"extends":["stylelint-config-standard"]}'
           else
             echo "No CSS files found, skipping stylelint."
           fi
