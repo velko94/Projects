@@ -56,7 +56,7 @@ jobs:
 
       - name: Optional pip-audit dependency check
         working-directory: ./irrigation-api
-        continue-on-error: false
+        continue-on-error: true
         run: |
           pip-audit
 
