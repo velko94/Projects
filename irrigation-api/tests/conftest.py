@@ -1,5 +1,5 @@
 import pytest
-
+from _pytest.monkeypatch import MonkeyPatch
 from database.base import BaseZoneRepository
 from database.connection import Base, engine
 from database.factory import init_db
@@ -38,8 +38,12 @@ class _DummyZoneRepository(BaseZoneRepository):
 
 
 @pytest.fixture(scope="session", autouse=True)
-def setup_test_database(monkeypatch):
+def setup_test_database():
     """Sets up test database tables and avoids instantiating unimplemented repo methods."""
     Base.metadata.create_all(bind=engine)
-    monkeypatch.setattr("database.factory.get_zone_repository", lambda: _DummyZoneRepository())
-    init_db()
+    mp = MonkeyPatch()
+    try:
+        mp.setattr("database.factory.get_zone_repository", lambda: _DummyZoneRepository())
+        init_db()
+    finally:
+        mp.undo()
