@@ -87,18 +87,13 @@ jobs:
           fi
 
       # 5. JavaScript (syntax check + ESLint)
-      - name: Syntax check & lint JS files
+      - name: Lint JS with ESLint
         run: |
           JS_FILES=$(find . -maxdepth 5 -name "*.js" -not -path "*/node_modules/*" -not -path "*/.*" || true)
           if [ -n "$JS_FILES" ]; then
-            for f in $JS_FILES; do
-              node --check "$f"
-            done
-            npx eslint $JS_FILES
-          else
-            echo "No JS files found, skipping JS checks."
+            npm install --no-save --prefix /tmp/lint-tools eslint @eslint/js
+            /tmp/lint-tools/node_modules/.bin/eslint --config eslint.config.mjs $JS_FILES
           fi
-
       # 6. SQL
       - name: Lint SQL files
         run: |
