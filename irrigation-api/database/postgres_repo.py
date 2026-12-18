@@ -249,11 +249,11 @@ class PostgresZoneRepository(BaseZoneRepository):
             db.close()
 
     def mark_zone_stopped(
-            self,
-            zone_id: int,
-            event_time: str,
-            duration: str,
-            owner: str | None = None,
+        self,
+        zone_id: int,
+        event_time: str,
+        duration: str,
+        owner: str | None = None,
     ) -> dict | None:
         """Marks a zone as off and updates last_watered and last_watered_duration."""
         db = SessionLocal()
