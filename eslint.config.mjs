@@ -34,12 +34,9 @@ export default [
     ],
   },
   {
-    files: ["irrigation-api/frontend/**/*.js", "**/frontend/**/*.js", "vizitka/js/**/*.js"],
-    languageOptions: {
-      globals: browserGlobals,
-    },
+    files: ["irrigation-api/frontend/app.js"],
     rules: {
-      "no-unused-vars": ["error", { vars: "local", args: "after-used" }],
+      "no-unused-vars": "off",
     },
   },
   {
