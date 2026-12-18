@@ -4,7 +4,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const $ = (id) => document.getElementById(id);
   const cvModal = $("cvModal");
-  const closeCvBtn = $("closeCvBtn");
   const toast = $("toast");
   const certModal = $("certModal");
   const certModalTitle = $("certModalTitle");
@@ -176,6 +175,5 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     if (certModal && !certModal.hidden) closeCertModal();
-    else if (cvModal?.classList.contains("open")) closeCvModal();
   });
 });
