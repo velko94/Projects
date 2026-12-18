@@ -153,3 +153,38 @@ def test_delete_zone():
 
     # Deleting non-existent zone should return False
     assert repo.delete_zone(999) is False
+
+
+def get_active_zones(self) -> list[dict]:
+    """Returns currently active ('on') zones from in-memory storage."""
+    return [
+        {
+            "id": zone_id,
+            "name": data.get("name"),
+            "owner": data.get("owner"),
+            "started_at": data.get("started_at"),
+        }
+        for zone_id, data in self.storage.items()
+        if data.get("status") == "on"
+    ]
+
+
+def mark_zone_stopped(
+        self,
+        zone_id: int,
+        event_time: str,
+        duration: str,
+        owner: str | None = None,
+) -> dict | None:
+    """Marks a zone as off in memory and updates last watering metadata."""
+    zone = self.storage.get(zone_id)
+    if not zone:
+        return None
+    if owner is not None and zone.get("owner") != owner:
+        return None
+
+    zone["status"] = "off"
+    zone["last_watered"] = event_time
+    zone["last_watered_duration"] = duration
+    zone.pop("started_at", None)
+    return {"id": zone_id, **zone}
