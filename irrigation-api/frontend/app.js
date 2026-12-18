@@ -118,7 +118,7 @@ async function notifyIfRateLimited(response) {
         if (data && data.detail) {
             message = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
         }
-    } catch () {
+    } catch  {
     // Ignore storage errors
     }
 

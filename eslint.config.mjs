@@ -21,17 +21,6 @@ const browserGlobals = {
   confirm: "readonly",
 };
 
-const appHtmlHandlers = {
-  openRegisterModal: "readonly",
-  openAddZoneModal: "readonly",
-  registerUser: "readonly",
-  loginUser: "readonly",
-  logoutUser: "readonly",
-  addZone: "readonly",
-  submitRenameZone: "readonly",
-  togglePasswordVisibility: "readonly",
-};
-
 export default [
   js.configs.recommended,
   {
@@ -45,15 +34,12 @@ export default [
     ],
   },
   {
-    files: ["irrigation-api/frontend/**/*.js", "**/frontend/**/*.js"],
+    files: ["irrigation-api/frontend/**/*.js", "**/frontend/**/*.js", "vizitka/js/**/*.js"],
+    languageOptions: {
+      globals: browserGlobals,
+    },
     rules: {
       "no-unused-vars": ["error", { vars: "local", args: "after-used" }],
-    },
-  },
-  {
-    files: ["irrigation-api/frontend/app.js"],
-    languageOptions: {
-      globals: appHtmlHandlers,
     },
   },
   {
@@ -72,4 +58,3 @@ export default [
     },
   },
 ];
-
