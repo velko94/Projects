@@ -1,3 +1,5 @@
+# Docker compose file for the whole setup
+
 services:
   irrigation-frontend:
     build:
@@ -30,6 +32,7 @@ services:
       - POSTGRES_DB=${POSTGRES_DB}
       - DB_HOST=${DB_HOST}
       - CORS_ORIGINS=${CORS_ORIGINS}
+      - NTFY_TOPIC=${NTFY_TOPIC:-ravna-watchdog-test}
     restart: on-failure:5
     depends_on:
       irrigation-db:
@@ -55,11 +58,11 @@ services:
       resources:
         limits:
           memory: 512M
+
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 3s
       timeout: 5s
       retries: 5
-
 volumes:
   postgres_data: {}
