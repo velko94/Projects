@@ -224,3 +224,66 @@ class PostgresZoneRepository(BaseZoneRepository):
             )
         finally:
             db.close()
+
+    def get_active_zones(self) -> list[dict]:
+        """Returns currently active ('on') zones with their started_at timestamps."""
+        db = SessionLocal()
+        try:
+            active_zones = db.query(ZoneModel).filter(ZoneModel.status == "on").all()
+            return [
+                {
+                    **zone_to_dict(
+                        zone_id=int(zone.id),
+                        name=zone.name,
+                        status=zone.status,
+                        last_watered=zone.last_watered,
+                        last_watered_duration=zone.last_watered_duration,
+                        include_id=True,
+                    ),
+                    "started_at": zone.started_at,
+                    "owner": getattr(zone, "owner", None),
+                }
+                for zone in active_zones
+            ]
+        finally:
+            db.close()
+
+    def mark_zone_stopped(
+            self,
+            zone_id: int,
+            event_time: str,
+            duration: str,
+            owner: str | None = None,
+    ) -> dict | None:
+        """Marks a zone as off and updates last_watered and last_watered_duration."""
+        db = SessionLocal()
+        try:
+            query = db.query(ZoneModel).filter(ZoneModel.id == zone_id)
+            if owner is not None and hasattr(ZoneModel, "owner"):
+                query = query.filter(ZoneModel.owner == owner)
+
+            zone = query.first()
+            if not zone:
+                return None
+
+            zone.status = DEFAULT_STATUS
+            zone.last_watered = event_time
+            zone.last_watered_duration = duration
+            if hasattr(zone, "started_at"):
+                zone.started_at = None
+
+            db.commit()
+            db.refresh(zone)
+            return zone_to_dict(
+                zone_id=int(zone.id),
+                name=zone.name,
+                status=zone.status,
+                last_watered=zone.last_watered,
+                last_watered_duration=zone.last_watered_duration,
+                include_id=True,
+            )
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()

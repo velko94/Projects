@@ -84,6 +84,11 @@ function startSlowRequestIndicator(message = "Working on it (response is taking 
             banner.style.display = "none";
             banner.textContent = "";
             banner.classList.remove("banner-info");
+            const isLocalHost =
+    window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    const stopSlowIndicator = startSlowRequestIndicator(
+    isLocalHost ? "Creating account, please wait..." : "Registering via AWS, please wait..."
+);
         }
     };
 }
@@ -101,12 +106,12 @@ function showScreenMessage(message, isError = true) {
         clearTimeout(statusBannerTimer);
     }
 
-    statusBannerTimer = setTimeout(() => {
+   statusBannerTimer = setTimeout(() => {
         banner.style.display = "none";
         banner.textContent = "";
-        banner.classList.remove("banner-error", "banner-success");
+        banner.classList.remove("banner-error", "banner-success", "banner-info");
         statusBannerTimer = null;
-    }, 2500);
+    }, 2650);
 }
 
 async function notifyIfRateLimited(response) {
@@ -148,7 +153,8 @@ async function apiFetch(endpoint, options = {}) {
 
     const stopSlowIndicator = startSlowRequestIndicator();
     try {
-        const response = await fetch(`${API_URL}${endpoint}`, {
+        const response = await fetch(`${API_URL}${endpoint}`,
+        {
             ...options,
             headers
         });
@@ -206,8 +212,13 @@ function toggleModal(modalId, show = true) {
     modal.style.display = show ? "block" : "none";
 
     if (show) {
-        const errorEl = modal.querySelector(".error-msg, [id$='error']");
-        if (errorEl) errorEl.textContent = "";
+        const errorEl = modal.querySelector(".error-msg, .success-msg, [id$='error']");
+        if (errorEl) {
+            errorEl.textContent = "";
+            errorEl.style.color = "";
+            errorEl.classList.remove("success-msg");
+            errorEl.classList.add("error-msg");
+        }
 
         const inputEl = modal.querySelector("input");
         if (inputEl) inputEl.value = "";
@@ -275,9 +286,17 @@ async function registerUser() {
     const passwordInput = document.getElementById("reg-password");
     const password = passwordInput.value;
     const errorDiv = document.getElementById("reg-error");
+    errorDiv.style.color = "";
+    errorDiv.classList.remove("success-msg");
+    errorDiv.classList.add("error-msg");
     errorDiv.textContent = "";
 
-    const stopSlowIndicator = startSlowRequestIndicator("Registering via AWS, please wait...");
+    const isLocalHost =
+        window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+    const stopSlowIndicator = startSlowRequestIndicator(
+        isLocalHost ? "Creating account, please wait..." : "Registering via AWS, please wait..."
+    );
+
     try {
         const response = await fetch(`${API_URL}/register`, {
             method: "POST",
@@ -297,7 +316,11 @@ async function registerUser() {
             throw new Error(errorMsg);
         }
 
-        errorDiv.style.color = "lightgreen";
+        stopSlowIndicator();
+
+        errorDiv.style.color = "";
+        errorDiv.classList.remove("error-msg");
+        errorDiv.classList.add("success-msg");
         errorDiv.textContent = "Registration successful! Redirecting to login...";
 
         setTimeout(() => {
@@ -305,8 +328,14 @@ async function registerUser() {
             openLoginModal();
             document.getElementById("login-username").value = username;
             errorDiv.style.color = "";
-        }, 300);
+            errorDiv.classList.remove("success-msg");
+            errorDiv.classList.add("error-msg");
+            errorDiv.textContent = "";
+        }, 900);
     } catch (err) {
+        errorDiv.style.color = "";
+        errorDiv.classList.remove("success-msg");
+        errorDiv.classList.add("error-msg");
         errorDiv.textContent = err.message;
     } finally {
         stopSlowIndicator();
@@ -371,7 +400,6 @@ async function fetchZones() {
     const token = localStorage.getItem("access_token");
     const username = localStorage.getItem("username");
     const isLogged = token && username && !isTokenExpired(token);
-
     const container = document.getElementById("zones-container");
     if (!container) return;
 
@@ -383,11 +411,25 @@ async function fetchZones() {
         if (userInfo) userInfo.style.display = "none";
 
         container.replaceChildren();
-        const dummyZones = [
-            { name: "Домати и пипер", status: "off", watered: "2026-11-10-10:32" },
-            { name: "Краставици и тиквички", status: "off", watered: "2026-11-10-10:33" },
-            { name: "Ягоди", status: "off", watered: "2026-11-12-10:32" }
-        ];
+
+const dummyZones = [
+    {
+        name: "Tomatoes and Pepper",
+        status: "off",
+        watered: "2026-11-10-10:32"
+    },
+    {
+        name: "Cucumbers and Squash",
+        status: "off",
+        watered: "2026-11-10-10:33"
+    },
+    {
+        name: "Strawberies",
+        status: "off",
+        watered: "2026-11-12-10:32"
+    }
+];
+
 
         dummyZones.forEach(zone => renderZoneCard(zone, container, true));
         return;
@@ -429,6 +471,108 @@ function setWateredLines(element, lines) {
     });
 }
 
+
+//function renderZoneCard(zone, container, isDummy = false) {
+//    const template = document.getElementById("zone-card-template");
+//    const clone = template.content.cloneNode(true);
+//
+//    const cardDiv = clone.querySelector(".card");
+//    const nameEl = clone.querySelector(".zone-name");
+//    const statusEl = clone.querySelector(".zone-status");
+//    const wateredEl = clone.querySelector(".zone-watered");
+//    const toggleBtn = clone.querySelector(".btn-toggle");
+//    const renameBtn = clone.querySelector(".btn-rename-icon");
+//    const deleteBtn = clone.querySelector(".btn-delete");
+//    const imgEl = clone.querySelector(".zone-image");
+//    const valveEl = clone.querySelector(".valve-image");
+//    const valveStage = clone.querySelector(".valve-stage");
+//    const valveText = clone.querySelector(".valve-state-text");
+//
+//    nameEl.textContent = zone.name;
+//
+//    if (isDummy) {
+//        cardDiv.classList.add("sample-card");
+//
+//        statusEl.className = "zone-status status off";
+//        statusEl.textContent = "OFF";
+//
+//        valveEl.classList.remove("is-on");
+//        valveText.textContent = "VALVE CLOSED";
+//
+//        setWateredLines(wateredEl, [
+//            `Last watered: ${zone.watered}`
+//        ]);
+//
+//        toggleBtn.textContent = "Login or Register to control";
+//
+//        toggleBtn.onclick = () => openLoginModal();
+//
+//        if (renameBtn) renameBtn.style.display = "none";
+//        if (deleteBtn) deleteBtn.style.display = "none";
+//
+//    } else {
+//        cardDiv.dataset.zoneId = zone.id;
+//
+//        const isWorking = zone.status === "on";
+//
+//        // Update valve animation
+//        valveEl.classList.toggle("is-on", isWorking);
+//
+//        valveText.textContent = isWorking
+//            ? "VALVE OPEN"
+//            : "VALVE CLOSED";
+//
+//        // Update status
+//        statusEl.className = isWorking
+//            ? "zone-status status on"
+//            : "zone-status status off";
+//
+//        statusEl.textContent = isWorking
+//            ? "RUNNING"
+//            : "OFF";
+//
+//        // Update watering information
+//        const lastWatered =
+//            zone.last_watered && zone.last_watered !== "Never"
+//                ? zone.last_watered
+//                : "Never";
+//
+//        const duration =
+//            zone.last_watered_duration &&
+//            zone.last_watered_duration !== "N/A"
+//                ? zone.last_watered_duration
+//                : "00:00";
+//
+//        setWateredLines(wateredEl, [
+//            `Last watered: ${lastWatered}`,
+//            `Last watering duration: ${duration}`
+//        ]);
+//
+//        // Toggle
+//        toggleBtn.textContent = isWorking
+//            ? "Turn Off"
+//            : "Turn On";
+//
+//        toggleBtn.classList.toggle("active", isWorking);
+//
+//        toggleBtn.onclick = () => toggleZone(zone.id);
+//
+//        // Rename
+//        if (renameBtn) {
+//            renameBtn.onclick = () =>
+//                openRenameZoneModal(zone.id, zone.name);
+//        }
+//
+//        // Delete
+//        if (deleteBtn) {
+//            deleteBtn.onclick = () =>
+//                deleteZone(zone.id, zone.name);
+//        }
+//    }
+//
+//    container.appendChild(clone);
+//}
+
 function renderZoneCard(zone, container, isDummy = false) {
     const template = document.getElementById("zone-card-template");
     const clone = template.content.cloneNode(true);
@@ -437,50 +581,139 @@ function renderZoneCard(zone, container, isDummy = false) {
     const nameEl = clone.querySelector(".zone-name");
     const statusEl = clone.querySelector(".zone-status");
     const wateredEl = clone.querySelector(".zone-watered");
+
     const toggleBtn = clone.querySelector(".btn-toggle");
     const renameBtn = clone.querySelector(".btn-rename-icon");
     const deleteBtn = clone.querySelector(".btn-delete");
 
+    // Crop image
+    const imgEl = clone.querySelector(".zone-image");
+
+    // Valve image and animation
+    const valveImg = clone.querySelector(".valve-image");
+    const valveStage = clone.querySelector(".valve-stage");
+    const valveText = clone.querySelector(".valve-state-text");
+
+    // Zone images
+    const zoneImages = {
+        "Tomatoes and Peppers": "assets/zone-tomatoes.jpg",
+        "Cucumbers and Squash": "assets/zone-cucumbers.jpg",
+        "Strawberies":"assets/zone-strawberries.jpg"
+    };
+
+    // Set zone information
     nameEl.textContent = zone.name;
 
+    if (imgEl) {
+        imgEl.src = zoneImages[zone.name] || "assets/meadow-bg.jpg";
+        imgEl.alt = zone.name;
+    }
+
+    // DUMMY / PUBLIC VIEW
     if (isDummy) {
         cardDiv.classList.add("sample-card");
-        statusEl.className = "status off";
+
+        statusEl.className = "zone-status status off";
         statusEl.textContent = "OFF";
-        setWateredLines(wateredEl, [`Last watered: ${zone.watered}`]);
+
+        if (valveImg) {
+            valveImg.src = "assets/valve-off.jpg";
+        }
+
+        if (valveStage) {
+            valveStage.classList.remove("is-on");
+        }
+
+        if (valveText) {
+            valveText.textContent = "VALVE CLOSED";
+        }
+
+        setWateredLines(wateredEl, [
+            `Last watered: ${zone.watered}`
+        ]);
+
         toggleBtn.textContent = "Login or Register to control";
         toggleBtn.onclick = () => openLoginModal();
+
         if (renameBtn) renameBtn.style.display = "none";
         if (deleteBtn) deleteBtn.style.display = "none";
-    } else {
-        cardDiv.dataset.zoneId = zone.id;
-        const isWorking = zone.status === "on";
-        statusEl.className = isWorking ? "status on" : "status off";
-        statusEl.textContent = isWorking ? "RUNNING" : "OFF";
 
-        const lastWatered = zone.last_watered && zone.last_watered !== "Never"
-            ? zone.last_watered
-            : "Never";
-        const duration = zone.last_watered_duration && zone.last_watered_duration !== "N/A"
-            ? zone.last_watered_duration
-            : "00:00";
+    } else {
+
+        // REAL USER ZONE
+        cardDiv.dataset.zoneId = zone.id;
+
+        const isWorking = zone.status === "on";
+
+        // Valve image
+        if (valveImg) {
+            valveImg.src = isWorking
+                ? "assets/valve-on.jpg"
+                : "assets/valve-off.jpg";
+        }
+
+        // Valve animation state
+        if (valveStage) {
+            valveStage.classList.toggle("is-on", isWorking);
+        }
+
+        if (valveText) {
+            valveText.textContent = isWorking
+                ? "VALVE OPEN"
+                : "VALVE CLOSED";
+        }
+
+        // Status badge
+        statusEl.className = isWorking
+            ? "zone-status status on"
+            : "zone-status status off";
+
+        statusEl.textContent = isWorking
+            ? "RUNNING"
+            : "OFF";
+
+        // Watering information
+        const lastWatered =
+            zone.last_watered && zone.last_watered !== "Never"
+                ? zone.last_watered
+                : "Never";
+
+        const duration =
+            zone.last_watered_duration &&
+            zone.last_watered_duration !== "N/A"
+                ? zone.last_watered_duration
+                : "00:00";
 
         setWateredLines(wateredEl, [
             `Last watered: ${lastWatered}`,
             `Last watering duration: ${duration}`
         ]);
 
+        // Toggle button
+        toggleBtn.textContent = isWorking
+            ? "Turn Off"
+            : "Turn On";
+
+        toggleBtn.classList.toggle("active", isWorking);
+
         toggleBtn.onclick = () => toggleZone(zone.id);
+
+        // Rename
         if (renameBtn) {
-            renameBtn.onclick = () => openRenameZoneModal(zone.id, zone.name);
+            renameBtn.onclick = () =>
+                openRenameZoneModal(zone.id, zone.name);
         }
+
+        // Delete
         if (deleteBtn) {
-            deleteBtn.onclick = () => deleteZone(zone.id, zone.name);
+            deleteBtn.onclick = () =>
+                deleteZone(zone.id, zone.name);
         }
     }
 
     container.appendChild(clone);
 }
+
 
 async function toggleZone(zoneId) {
     const btn = document.querySelector(`.card[data-zone-id="${zoneId}"] .btn-toggle`);

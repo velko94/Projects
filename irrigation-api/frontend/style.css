@@ -1,35 +1,120 @@
+
 /* ==========================================
-1. Global Styles & Reset
+   RAVNA SMART IRRIGATION
+   AGRICULTURAL IoT DASHBOARD
    ========================================== */
+
+:root {
+    --bg: #edf2ef;
+    --surface: #ffffff;
+    --surface-soft: #f3f6f4;
+    --surface-valve: #eef3f0;
+
+    --border: #dce5df;
+    --text: #293d34;
+    --muted: #788780;
+
+    --green: #4c8565;
+    --green-hover: #386e51;
+    --green-light: #d9f0e2;
+
+    --water: #269bc5;
+    --red: #cf5555;
+    --red-hover: #b63d3d;
+
+    --shadow: 0 6px 22px rgba(35, 55, 45, .07);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+}
+
+
+
 body {
-    background-color: #1a1a2e;
-    color: #eaeaea;
-    font-family: Arial, sans-serif;
+    min-height: 100vh;
     margin: 0;
-    padding: 20px;
-    text-align: center;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    isolation: isolate;
+    background: #263d30;
+    color: var(--text);
+}
+
+/* Actual background image */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+
+    background:
+        url("assets/farm-background.png")
+        center center / cover no-repeat;
+
+    filter:
+        saturate(1.75)
+        contrast(1.25)
+        brightness(0.90);
+
+    pointer-events: none;
+}
+
+/* ==========================================
+   HEADER
+   ========================================== */
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(255,255,255,.97);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 10px rgba(30,50,40,.04);
+}
+
+.header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 12px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+}
+
+.brand-mark {
+    font-size: 32px;
+    line-height: 1;
 }
 
 h1 {
-    color: #e94560;
-    margin-top: 50px;
-    margin-bottom: 40px;
+    margin: 0;
+    color: var(--text);
+    font-size: 23px;
+    font-weight: 750;
+    letter-spacing: -.3px;
 }
 
-/* ==========================================
-2. Top Navigation & Auth Bar
-   ========================================== */
-.top-bar {
-    position: absolute;
-    top: 20px;
-    right: 30px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    z-index: 100;
+.brand-subtitle {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 13px;
 }
 
-/* Добави това правило тук: */
+.top-bar,
 #login-trigger-section,
 .user-info-bar {
     display: flex;
@@ -37,240 +122,494 @@ h1 {
     gap: 10px;
 }
 
-.top-bar p {
-    margin: 0 10px 0 0;
-    display: inline-block;
+#user-info {
+    display: none;
 }
 
 .welcome-text {
-    margin: 0;
-    color: #fff;
-    font-weight: bold;
+    margin: 0 5px 0 0;
+    font-weight: 600;
 }
 
 /* ==========================================
-3. Dashboard Grid & Cards
+   MAIN LAYOUT
    ========================================== */
-.grid {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 20px;
-    max-width: 900px;
+
+.site-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1280px;
     margin: 0 auto;
+    padding: 36px 32px 55px;
 }
 
-.card {
+.grid {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    align-items: stretch;
+}
+
+/* ==========================================
+   ZONE CARD
+   ========================================== */
+
+.card.zone-card {
     position: relative;
-    background: #16213e;
-    border: 1px solid #0f3460;
-    border-radius: 12px;
+    width: 100%;
+    min-width: 0;
     padding: 20px;
-    width: 220px;
-    box-shadow: 0 4px 10px rgb(0 0 0 / 30%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    box-shadow: var(--shadow);
+    text-align: left;
+    transition: transform .2s ease, box-shadow .2s ease;
 }
 
-.card.sample-card {
-    opacity: 0.75;
+.card.zone-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 28px rgba(35,55,45,.11);
 }
 
-.btn-rename-icon {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: transparent;
-    border: none;
-    padding: 4px 6px;
-    font-size: 14px;
-    line-height: 1;
-    color: #b0b0b0;
-}
-
-.btn-rename-icon:hover {
-    background: rgb(233 69 96 / 20%);
-    color: #fff;
+.card.zone-card.sample-card {
+    opacity: 1;
 }
 
 /* ==========================================
-4. Status Indicators
+   CARD HEADER
    ========================================== */
-.status {
-    font-weight: bold;
-    padding: 6px;
-    border-radius: 4px;
-    margin: 10px 0;
-    display: inline-block;
-    width: 80px;
+
+.zone-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
 }
 
-.status.off {
-    background-color: #e94560;
-    color: #fff;
+.zone-type {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #89968f;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
 }
 
-.status.on {
-    background-color: #4ecc6d;
-    color: #fff;
+.zone-type-dot {
+    width: 8px;
+    height: 8px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #6b9678;
+}
+
+.card.zone-card h3 {
+    margin: 0 0 16px;
+    min-height: 25px;
+    color: var(--text);
+    font-size: 19px;
+    font-weight: 750;
 }
 
 /* ==========================================
-5. Buttons & Variants
+   CROP IMAGE
    ========================================== */
-button {
-    background-color: #0f3460;
-    color: #fff;
-    border: 1px solid #e94560;
-    padding: 8px 16px;
+
+/* Скриваме снимката на културата,
+   докато нямаме реални crop изображения. */
+
+.zone-photo {
+    display: none;
+}
+
+/* ==========================================
+   VALVE CONTROL PANEL
+   ========================================== */
+
+.valve-stage {
+    padding: 13px 13px 9px;
+    margin: 0 0 14px;
+    border: 1px solid #dfe8e3;
+    border-radius: 11px;
+    background: var(--surface-valve);
+    transition: background .3s ease, border-color .3s ease;
+}
+
+.valve-state-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #74837b;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.valve-indicator {
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: #a4afaa;
+    transition: background .3s ease, box-shadow .3s ease;
+}
+
+.valve-visual {
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.valve-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform .45s ease, opacity .3s ease;
+}
+
+.valve-caption {
+    padding-bottom: 2px;
+    color: #98a49e;
+    text-align: center;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+/* ACTIVE VALVE */
+
+.valve-stage.is-on {
+    background: #e7f3f6;
+    border-color: #b8dce7;
+}
+
+.valve-stage.is-on .valve-indicator {
+    background: var(--water);
+    box-shadow: 0 0 0 4px rgba(33,150,201,.14);
+    animation: valve-pulse 1.8s infinite;
+}
+
+.valve-stage.is-on .valve-state-label {
+    color: #267c9b;
+}
+
+.valve-stage.is-on .valve-caption {
+    color: #3987a1;
+}
+
+@keyframes valve-pulse {
+    0%, 100% {
+        box-shadow: 0 0 0 3px rgba(33,150,201,.12);
+    }
+    50% {
+        box-shadow: 0 0 0 8px rgba(33,150,201,.04);
+    }
+}
+
+/* ==========================================
+   STATUS
+   ========================================== */
+
+.card.zone-card .status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 90px;
+    padding: 7px 15px;
+    margin: 0 0 12px;
     border-radius: 6px;
-    cursor: pointer;
-    font-weight: bold;
-    transition: background 0.2s, opacity 0.2s;
-    font-size: 14px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
 }
 
-button:hover {
-    background-color: #e94560;
+.card.zone-card .status.off {
+    background: #e9edeb;
+    color: #64716b;
+}
+
+.card.zone-card .status.on {
+    background: var(--green-light);
+    color: #237b4c;
+}
+
+/* ==========================================
+   DETAILS
+   ========================================== */
+
+.zone-details {
+    padding: 10px 0;
+    margin-bottom: 13px;
+    border-top: 1px solid #e8eeea;
+    border-bottom: 1px solid #e8eeea;
+}
+
+.zone-watered {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   BUTTONS
+   ========================================== */
+
+button {
+    padding: 9px 16px;
+    border: 1px solid var(--green);
+    border-radius: 7px;
+    background: var(--green);
+    color: white;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .2s ease, transform .15s ease;
+}
+
+button:hover:not(:disabled) {
+    background: var(--green-hover);
+    border-color: var(--green-hover);
+    color: white;
+}
+
+button:active:not(:disabled) {
+    transform: scale(.98);
+}
+
+button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
 }
 
 .btn-secondary {
-    background: transparent;
-    border: 1px solid #e94560;
+    background: white;
+    border-color: var(--border);
+    color: #43564c;
 }
 
-.btn-secondary:hover {
-    background: #e94560;
-    color: #fff;
+.btn-secondary:hover:not(:disabled) {
+    background: var(--surface-soft);
+    color: var(--text);
 }
 
 .btn-success {
-    background-color: #4CAF50;
-    border-color: #4CAF50;
-}
-
-.btn-success:hover {
-    background-color: #45a049;
+    background: var(--green);
+    color: white;
 }
 
 .btn-danger {
-    background-color: #d9534f;
-    border-color: #d9534f;
+    background: var(--red);
+    border-color: var(--red);
+    color: white;
 }
 
-.btn-danger:hover {
-    background-color: #c9302c;
+.btn-danger:hover:not(:disabled) {
+    background: var(--red-hover);
+    border-color: var(--red-hover);
 }
 
-.zone-delete-btn {
-    margin-top: 5px;
+.btn-rename-icon {
+    position: static;
+    padding: 6px 9px;
+    background: var(--surface-soft);
+    border: 1px solid var(--border);
+    color: #50665a;
+    font-size: 13px;
+}
+
+.btn-rename-icon:hover {
+    background: var(--green);
+    color: white;
+}
+
+/* CARD ACTIONS */
+
+.zone-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.zone-actions button {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+}
+
+.zone-actions .btn-toggle {
+    background: var(--green);
+    border-color: var(--green);
+    color: white;
+}
+
+.zone-actions .btn-toggle:hover {
+    background: var(--green-hover);
+}
+
+.zone-actions .btn-toggle.active {
+    background: var(--green-light);
+    border-color: #b9ddc7;
+    color: #247449;
+}
+
+.zone-actions .btn-delete {
+    background: white;
+    border: 1px solid #e6cccc;
+    color: #bd5555;
+}
+
+.zone-actions .btn-delete:hover {
+    background: #fff0f0;
+    color: #a53d3d;
 }
 
 /* ==========================================
-6. Forms, Inputs & Password Toggle
+   FORMS
    ========================================== */
+
 input[type="text"],
 input[type="password"] {
-    width: 80%;
-    padding: 8px 12px;
-    border-radius: 6px;
-    border: 1px solid #1f4068;
-    background: #0f3460;
-    color: #fff;
+    width: 85%;
+    padding: 10px 12px;
     margin-bottom: 10px;
-    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #f8faf9;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+}
+
+input:focus {
+    outline: 2px solid var(--green);
+    outline-offset: 1px;
 }
 
 .password-container {
     position: relative;
-    width: 80%;
+    width: 85%;
     margin: 0 auto;
 }
 
 .password-container input {
     width: 100%;
-    margin-bottom: 0;
-    padding-right: 35px;
+    padding-right: 40px;
 }
 
 .password-toggle {
     position: absolute;
-    right: 12px;
     top: 50%;
+    right: 12px;
     transform: translateY(-50%);
     cursor: pointer;
-    color: #b0b0b0;
-    font-size: 16px;
+    color: var(--muted);
     user-select: none;
 }
 
 /* ==========================================
-7. Modals & Popups
+   MODALS
    ========================================== */
+
 .modal {
     display: none;
     position: fixed;
+    inset: 0;
     z-index: 1000;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgb(0 0 0 / 70%);
+    overflow-y: auto;
+    padding: 30px 16px;
+    background: rgba(15,30,22,.58);
+    backdrop-filter: blur(4px);
 }
 
 .modal-content {
     position: relative;
-    max-width: 350px;
-    margin: 10% auto;
+    width: 100%;
+    max-width: 380px;
+    margin: 7vh auto;
+    padding: 28px 24px;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.2);
     text-align: center;
+}
+
+.modal-content .success-msg {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    background: red;
+    color: red;
+    border: 2px solid #166534;
+    box-shadow: 0 4px 14px rgb(6 24 14 / 35%);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.modal-content h3 {
+    margin: 0 0 22px;
+    color: var(--text);
 }
 
 .close-btn {
     position: absolute;
-    right: 15px;
     top: 10px;
-    color: #e94560;
-    font-size: 24px;
+    right: 15px;
+    color: var(--muted);
+    font-size: 25px;
     font-weight: bold;
     cursor: pointer;
 }
 
 .close-btn:hover {
-    color: #fff;
+    color: var(--text);
 }
 
-/* ==========================================
-8. Utility Classes
-   ========================================== */
+.modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 16px;
+}
+
 .error-msg {
-    color: #e94560;
-    font-size: 12px;
-    margin-top: 8px;
     min-height: 15px;
-    text-align: center;
+    margin-top: 8px;
     padding: 0 10px;
+    color: #d94b62;
+    font-size: 12px;
     overflow-wrap: break-word;
 }
 
-.hidden {
-    display: none !important;
-}
-
 /* ==========================================
-9. Status Banner
+   STATUS BANNER
    ========================================== */
+
 #status-banner {
     display: none;
-    max-width: 900px;
     width: 100%;
+    max-width: 960px;
     margin: 24px auto 0;
     padding: 12px 16px;
     border-radius: 8px;
     font-weight: 500;
-    text-align: center;
-    box-sizing: border-box;
 }
 
 #status-banner.banner-error {
-    background-color: #fee2e2;
+    background: #fee2e2;
     color: #991b1b;
     border: 1px solid #fca5a5;
 }
@@ -290,26 +629,552 @@ input[type="password"] {
     margin: 0;
     padding: 14px 22px;
     z-index: 2000;
-    background-color: #0f3460;
-    color: #fff;
-    border: 2px solid #38bdf8;
+    background: white;
+    color: var(--text);
+    border: 2px solid var(--water);
     border-radius: 10px;
-    box-shadow: 0 12px 30px rgb(0 0 0 / 80%);
+    box-shadow: 0 12px 30px rgba(0,0,0,.2);
 }
 
 #status-banner.banner-info::before {
     content: "";
     width: 16px;
     height: 16px;
-    border: 3px solid rgb(255 255 255 / 30%);
-    border-top-color: #38bdf8;
+    border: 3px solid #dce5df;
+    border-top-color: var(--water);
     border-radius: 50%;
-    animation: spin-loader 0.8s linear infinite;
+    animation: spin-loader .8s linear infinite;
     flex-shrink: 0;
 }
 
 @keyframes spin-loader {
-    to {
-        transform: rotate(360deg);
+    to { transform: rotate(360deg); }
+}
+
+/* ==========================================
+   FOOTER
+   ========================================== */
+
+.site-footer {
+    width: 100%;
+    background: white;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.footer-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 14px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+}
+
+/* ==========================================
+   RESPONSIVE
+   ========================================== */
+
+@media (max-width: 900px) {
+    .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .site-main {
+        padding: 28px 20px 45px;
+    }
+}
+
+@media (max-width: 600px) {
+    .header-inner {
+        padding: 12px 16px;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    h1 {
+        font-size: 19px;
+    }
+
+    .top-bar {
+        width: 100%;
+        justify-content: flex-end;
+    }
+
+    .grid {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+
+.card.zone-card {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 8px 28px rgba(35, 55, 45, 0.10);
+}
+
+
+    .site-main {
+        padding: 24px 15px 40px;
+    }
+}
+
+/* ==========================================
+   ACCESSIBILITY
+   ========================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+
+/* PAGE LAYOUT FIX */
+
+.site-header {
+    flex-shrink: 0;
+}
+
+.site-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1200px;
+    box-sizing: border-box;
+    margin: 0 auto;
+}
+
+.site-footer {
+    width: 100%;
+    margin-top: auto;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    position: relative;
+}
+
+
+/* ==========================================
+   FINAL VISUAL REFINEMENTS
+   ========================================== */
+
+/* HEADER */
+.site-header {
+    background: rgba(25, 65, 48, 0.96);
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 3px 15px rgba(0,0,0,0.15);
+}
+
+.site-header h1 {
+    color: #ffffff;
+}
+
+.brand-subtitle {
+    color: #d0e0d5;
+}
+
+/* HEADER BUTTONS */
+.site-header button {
+    background: #ffffff;
+    color: #28563e;
+    border: 1px solid #ffffff;
+}
+
+.site-header button:hover {
+    background: #e5f0e8;
+}
+
+/* FOOTER */
+.site-footer {
+    background: rgba(25, 65, 48, 0.96);
+    border-top: 1px solid rgba(255,255,255,0.15);
+    color: #ffffff;
+    box-shadow: 0 -3px 15px rgba(0,0,0,0.10);
+}
+
+.footer-inner {
+    color: #ffffff;
+}
+
+/* Keep footer text readable */
+.footer-sep {
+    color: #a8d5b5;
+}
+
+
+/* ==========================================
+   FINAL ZONE CARD REFINEMENTS
+   ========================================== */
+
+/* ZONE CARDS */
+.card.zone-card {
+    background: rgba(235, 245, 237, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    border: 1px solid rgba(255, 255, 255, 0.75);
+
+    box-shadow:
+        0 10px 30px rgba(20, 45, 30, 0.20),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+/* CARD HOVER */
+.card.zone-card:hover {
+    background: rgba(242, 249, 243, 0.97);
+    box-shadow: 0 14px 35px rgba(20, 45, 30, 0.25);
+}
+
+/* ZONE TITLES */
+.card.zone-card h3 {
+    color: #203d2d;
+}
+
+/* CATEGORY LABEL */
+.zone-type {
+    color: #536f5e;
+}
+
+/* VALVE PANEL */
+.valve-stage {
+    background: rgba(220, 234, 224, 0.95);
+    border-color: #c9dbce;
+}
+
+/* VALVE LABEL */
+.valve-state-label {
+    color: #526b5b;
+}
+
+/* VALVE CAPTION */
+.valve-caption {
+    color: #667e6e;
+}
+
+/* STATUS */
+.card.zone-card .status.off {
+    background: #dce8df;
+    color: #385b45;
+}
+
+/* DETAILS */
+.zone-details {
+    border-color: #d3e1d7;
+}
+
+.zone-watered {
+    color: #52685a;
+}
+
+/* ACTION BUTTON */
+.zone-actions .btn-toggle {
+    box-shadow: 0 2px 5px rgba(30, 70, 45, 0.12);
+}
+
+/* ==========================================
+   SAGE GREEN ZONE CARDS
+   ========================================== */
+
+.card.zone-card {
+    background: #c9ddcd !important;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+
+    border: 1px solid #a9c5af;
+
+    box-shadow:
+        0 10px 28px rgba(15, 45, 25, 0.25),
+        inset 0 1px 2px rgba(255,255,255,0.35);
+}
+
+.card.zone-card:hover {
+    background: #d3e5d6 !important;
+    box-shadow: 0 14px 32px rgba(15,45,25,0.30);
+}
+
+/* Titles */
+.card.zone-card h3 {
+    color: #203d2b;
+}
+
+/* Zone label */
+.zone-type {
+    color: #456b50;
+}
+
+/* Valve panel - darker sage */
+.valve-stage {
+    background: #b9d1bf;
+    border: 1px solid #a3c0aa;
+}
+
+/* Valve text */
+.valve-state-label {
+    color: #405f49;
+}
+
+.valve-caption {
+    color: #526e59;
+}
+
+/* OFF status */
+.card.zone-card .status.off {
+    background: #a9c5b0;
+    color: #294d34;
+}
+
+/* Last watered */
+.zone-details {
+    border-color: #a9c5af;
+}
+
+.zone-watered {
+    color: #405b48;
+}
+
+/* Buttons */
+.zone-actions .btn-toggle {
+    background: #427957;
+    border-color: #427957;
+}
+
+/* LAST WATERED - IMPROVED READABILITY */
+
+.zone-watered {
+    color: #294b35 !important;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+}
+
+/* Details separators */
+.zone-details {
+    border-top-color: #9dbba4;
+    border-bottom-color: #9dbba4;
+}
+
+/* Other secondary text inside cards */
+.card.zone-card .zone-details,
+.card.zone-card .zone-watered {
+    color: #294b35 !important;
+}
+
+/* ==========================================
+   LOGIN MODAL - RAVNA GREEN THEME
+   ========================================== */
+
+/* Modal overlay */
+.modal {
+    background: rgba(13, 35, 24, 0.72);
+    backdrop-filter: blur(7px);
+}
+
+/* Modal window */
+.modal-content {
+    background: #dceade;
+    border: 1px solid #a9c8b0;
+    border-radius: 17px;
+
+    box-shadow:
+        0 22px 65px rgba(0, 0, 0, 0.32),
+        inset 0 1px 0 rgba(255,255,255,0.65);
+
+    padding: 30px 26px;
+}
+
+/* Modal title */
+.modal-content h3 {
+    color: #234a32;
+    font-size: 23px;
+    font-weight: 750;
+    margin-bottom: 24px;
+}
+
+/* Input fields */
+.modal-content input[type="text"],
+.modal-content input[type="password"] {
+    width: 85%;
+    padding: 12px 14px;
+
+    background: #edf5ee;
+    border: 1px solid #b4cdb9;
+    border-radius: 9px;
+
+    color: #294b35;
+    font-size: 14px;
+}
+
+/* Input placeholder */
+.modal-content input::placeholder {
+    color: #829889;
+}
+
+/* Input focus */
+.modal-content input:focus {
+    outline: none;
+    border-color: #427957;
+    box-shadow: 0 0 0 3px rgba(66,121,87,0.15);
+    background: #f5faf5;
+}
+
+/* Password eye */
+.modal-content .password-toggle {
+    color: #52765c;
+}
+
+/* Login button */
+.modal-content button:not(.close-btn) {
+    background: #427957;
+    border: 1px solid #427957;
+    color: white;
+    padding: 11px 25px;
+    border-radius: 8px;
+    font-weight: 700;
+}
+
+.modal-content button:not(.close-btn):hover {
+    background: #315f43;
+    border-color: #315f43;
+}
+
+/* Close button */
+.modal-content .close-btn {
+    top: 13px;
+    right: 15px;
+
+    width: 30px;
+    height: 30px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+    background: #c5ddca;
+    color: #315f43;
+
+    font-size: 21px;
+    transition: background .2s ease;
+}
+
+.modal-content .close-btn:hover {
+    background: #afceb7;
+    color: #203d2b;
+}
+
+/* Error message */
+.modal-content .error-msg {
+    color: #a63e43;
+    font-weight: 600;
+}
+
+/* Password toggle alignment fix */
+.modal-content .password-container {
+    width: 85%;
+    margin: 0 auto 10px;
+}
+
+.modal-content .password-container input[type="password"],
+.modal-content .password-container input[type="text"] {
+    width: 100%;
+    margin-bottom: 0;
+    padding-right: 42px;
+    *,
+    *::before,
+    *::after {
+    box-sizing: border-box;
+}
+}
+
+.modal-content .password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.site-header .welcome-text,
+.site-header .welcome-text span {
+    color: #ffffff !important;
+    white-space: nowrap;
+}
+
+.site-header .user-info-bar {
+    flex-wrap: nowrap;
+}
+
+/* Centered status / rate-limit toast (Fatality style) */
+#status-banner.banner-error,
+#status-banner.banner-success {
+    position: fixed;
+    top: 46%;
+    left: 50%;
+    z-index: 3000;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 300px;
+    max-width: min(90vw, 560px);
+    margin: 0;
+    padding: 18px 26px;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-align: center;
+    pointer-events: none;
+    transform: translate(-50%, -50%) scale(0.92);
+    animation: fatality-pop 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#status-banner.banner-error {
+    background: rgb(42 14 18 / 96%);
+    color: #ffe4e6;
+    border: 2px solid #f43f5e;
+    box-shadow:
+        0 0 0 4px rgb(244 63 94 / 22%),
+        0 22px 60px rgb(0 0 0 / 65%);
+}
+
+#status-banner.banner-success {
+    background: rgb(17 44 31 / 96%);
+    color: #dcfce7;
+    border: 2px solid #4ade80;
+    box-shadow:
+        0 0 0 4px rgb(74 222 128 / 20%),
+        0 22px 60px rgb(0 0 0 / 60%);
+}
+
+@keyframes fatality-pop {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -44%) scale(0.86);
+    }
+
+    14% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.04);
+    }
+
+    22% {
+        transform: translate(-50%, -50%) scale(1);
+    }
+    80% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -56%) scale(0.96);
     }
 }
