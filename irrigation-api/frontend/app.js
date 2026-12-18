@@ -52,6 +52,7 @@ function setCachedZones(user, zonesArray) {
     try {
         localStorage.setItem(`${ZONES_CACHE_PREFIX}${user}`, JSON.stringify(zonesArray));
     } catch {
+    // Ignore storage quota or private-mode errors
     }
 }
 
@@ -60,6 +61,7 @@ function clearCachedZones(user) {
     try {
         localStorage.removeItem(`${ZONES_CACHE_PREFIX}${user}`);
     } catch {
+    // Ignore storage errors
     }
 }
 
@@ -117,6 +119,7 @@ async function notifyIfRateLimited(response) {
             message = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail);
         }
     } catch (_) {
+    // Ignore storage errors
     }
 
     showScreenMessage(message, true);
