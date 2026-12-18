@@ -1,7 +1,8 @@
 import pytest
+
 from database.base import BaseZoneRepository
-from database.factory import init_db
 from database.connection import Base, engine
+from database.factory import init_db
 
 
 class _DummyZoneRepository(BaseZoneRepository):
