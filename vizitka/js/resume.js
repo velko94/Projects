@@ -3,7 +3,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const PDF_PREVIEW_PARAMS = "#toolbar=0&navpanes=0&scrollbar=0&view=Fit";
 
   const $ = (id) => document.getElementById(id);
-  const cvModal = $("cvModal");
   const toast = $("toast");
   const certModal = $("certModal");
   const certModalTitle = $("certModalTitle");
