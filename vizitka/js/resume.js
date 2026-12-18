@@ -23,64 +23,6 @@ document.addEventListener("DOMContentLoaded", () => {
     window.clearTimeout(showToast.timeoutId);
     showToast.timeoutId = window.setTimeout(() => toast.classList.remove("show"), 2400);
   }
-
-  // ---------- CV modal ----------
-  function openCvModal() {
-    if (!cvModal) return;
-    cvModal.classList.add("open");
-    cvModal.setAttribute("aria-hidden", "false");
-    document.body.style.overflow = "hidden";
-    closeCvBtn?.focus();
-  }
-
-  function closeCvModal() {
-    if (!cvModal) return;
-    cvModal.classList.remove("open");
-    cvModal.setAttribute("aria-hidden", "true");
-    document.body.style.overflow = "";
-  }
-
-  // Print the CV through an isolated frame, so the rest of the page (certificates, PDFs) cannot interfere
-  async function printCv() {
-    const source = document.querySelector("#cvModal .cv-body");
-    if (!source) return;
-    const clone = source.cloneNode(true);
-    clone.querySelectorAll(".cv-phone").forEach((el) => {
-      if (el.textContent.includes("_")) el.remove(); // unfilled placeholder never prints
-    });
-    const styles = [...document.querySelectorAll('link[rel="stylesheet"]')]
-      .map((l) => `<link rel="stylesheet" href="${l.href}">`).join("");
-
-    const frame = document.createElement("iframe");
-    frame.setAttribute("aria-hidden", "true");
-    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
-    document.body.appendChild(frame);
-
-    const doc = frame.contentDocument;
-    doc.open();
-    doc.write(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="${document.baseURI}"><title>Velko Rizov - CV</title>${styles}<style>@page{size:A4;margin:14mm}html{font-size:15px}body{background:#fff}.cv-body{padding:0}.cv-job{break-inside:avoid}</style></head><body></body></html>`);
-    doc.close();
-    doc.body.appendChild(doc.importNode(clone, true));
-
-    await Promise.all([...doc.images].map((img) =>
-      img.complete ? null : new Promise((resolve) => { img.onload = img.onerror = resolve; })
-    ));
-    await new Promise((resolve) => setTimeout(resolve, 500)); // let the stylesheets apply
-
-    frame.contentWindow.onafterprint = () => frame.remove();
-    window.setTimeout(() => frame.remove(), 120000);
-    frame.contentWindow.focus();
-    frame.contentWindow.print();
-  }
-
-  $("downloadCvBtn")?.addEventListener("click", openCvModal);
-  $("secondaryCvBtn")?.addEventListener("click", openCvModal);
-  closeCvBtn?.addEventListener("click", closeCvModal);
-  $("printNowBtn")?.addEventListener("click", printCv);
-  cvModal?.addEventListener("click", (event) => {
-    if (event.target === cvModal) closeCvModal();
-  });
-
   // ---------- Copy email ----------
   $("copyMailBtn")?.addEventListener("click", async () => {
     try {

@@ -202,27 +202,6 @@ a.cert-caption:hover { color: var(--accent-hover); text-decoration: underline; }
 @media (hover: none) { .cert-open-btn { opacity: 1; visibility: visible; transform: none; } }
 
 /* 8. MODALS */
-.cv-modal { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(24, 16, 10, 0.68); }
-.cv-modal.open { display: flex; }
-.cv-sheet { width: 100%; max-width: 780px; max-height: 88vh; overflow-y: auto; background: var(--white); color: var(--text-main); border-radius: 8px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35); }
-.cv-toolbar { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: var(--sidebar-bg); color: var(--white); font-size: 0.85rem; }
-.cv-toolbar-actions { display: flex; gap: 8px; }
-.cv-body { padding: 28px 32px; }
-.cv-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 2px solid var(--accent); }
-.cv-id { display: flex; align-items: center; gap: 1.1rem; }
-.cv-photo { flex: 0 0 auto; width: 5.5rem; height: 5.5rem; object-fit: cover; border: 2px solid var(--accent); border-radius: 50%; }
-.cv-header h2 { margin: 0 0 4px; font-size: 1.5rem; }
-.cv-role { margin: 0; font-size: 0.9rem; color: var(--text-muted); }
-.cv-contact-meta { text-align: right; font-size: 0.85rem; color: var(--text-muted); }
-.cv-block { margin-bottom: 16px; }
-.cv-block h3 { margin: 0 0 6px; font-size: 0.92rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-hover); }
-.cv-block p { margin: 0; font-size: 0.88rem; color: var(--text-main); }
-.cv-job { margin-bottom: 10px; }
-.cv-job-top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 2px; font-size: 0.88rem; }
-.cv-job-top span { font-size: 0.82rem; color: var(--text-muted); }
-.cv-job .exp-list { margin: 4px 0 0; }
-.cv-job .exp-list li { margin-bottom: 3px; font-size: 0.86rem; color: var(--text-main); }
-
 .cert-modal[hidden] { display: none !important; }
 .cert-modal { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .cert-modal-backdrop { position: fixed; inset: 0; z-index: 1; background: rgba(24, 16, 10, 0.78); }
