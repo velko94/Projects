@@ -480,13 +480,26 @@ function renderZoneCard(zone, container, isDummy = false) {
 }
 
 async function toggleZone(zoneId) {
+    const btn = document.querySelector(`.card[data-zone-id="${zoneId}"] .btn-toggle`);
+    if (btn) btn.disabled = true;
+
     try {
-        await apiFetch(`/zones/${zoneId}/toggle`, { method: "POST" });
+        const response = await apiFetch(`/zones/${zoneId}/toggle`, { method: "POST" });
+        const data = await response.json().catch(() => null);
         await fetchZones();
+
+        if (data && data.zone && data.zone.status === "off" && typeof data.zone.last_watered_duration === "string") {
+            const match = data.zone.last_watered_duration.match(/^(\d+)h/);
+            if (match && Number(match[1]) >= 1) {
+                showScreenMessage(`Zone ${zoneId} stopped after ${data.zone.last_watered_duration}.`, false);
+            }
+        }
     } catch (err) {
         if (!err.isRateLimit) {
             showScreenMessage(err.message, true);
         }
+    } finally {
+        if (btn) btn.disabled = false;
     }
 }
 
@@ -609,29 +622,4 @@ function validateZoneName(name) {
         return "Zone name cannot contain special characters.";
     }
     return null;
-}
-
-
-async function toggleZone(zoneId) {
-    const btn = document.querySelector(`.card[data-zone-id="${zoneId}"] .btn-toggle`);
-    if (btn) btn.disabled = true;
-
-    try {
-        const response = await apiFetch(`/zones/${zoneId}/toggle`, { method: "POST" });
-        const data = await response.json().catch(() => null);
-        await fetchZones();
-
-        if (data && data.zone && data.zone.status === "off" && typeof data.zone.last_watered_duration === "string") {
-            const match = data.zone.last_watered_duration.match(/^(\d+)h/);
-            if (match && Number(match[1]) >= 1) {
-                showScreenMessage(`Zone ${zoneId} stopped after ${data.zone.last_watered_duration}.`, false);
-            }
-        }
-    } catch (err) {
-        if (!err.isRateLimit) {
-            showScreenMessage(err.message, true);
-        }
-    } finally {
-        if (btn) btn.disabled = false;
-    }
 }
