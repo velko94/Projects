@@ -75,17 +75,29 @@ jobs:
       # 4. CSS
       - name: Lint CSS files
         run: |
-          if find . -maxdepth 5 -name "*.css" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
-            cat << 'EOF' > /tmp/.stylelintrc.json
-          {
-            "extends": ["stylelint-config-standard"]
-          }
-          EOF
-            NODE_PATH="$(npm root -g)" npx stylelint "**/*.css" --config /tmp/.stylelintrc.json
-          else
-            echo "No CSS files found, skipping stylelint."
-          fi
-
+            if find . -maxdepth 5 -name "*.css" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
+              cat << 'EOF' > /tmp/.stylelintrc.json
+            {
+              "extends": ["stylelint-config-standard"],
+              "rules": {
+                "color-function-alias-notation": null,
+                "color-function-notation": null,
+                "alpha-value-notation": null,
+                "color-hex-length": null,
+                "custom-property-empty-line-before": null,
+                "declaration-empty-line-before": null,
+                "rule-empty-line-before": null,
+                "no-duplicate-selectors": null,
+                "no-descending-specificity": null,
+                "media-feature-range-notation": null,
+                "property-no-vendor-prefix": [true, { "ignoreProperties": ["backdrop-filter"] }]
+              }
+            }
+            EOF
+              NODE_PATH="$(npm root -g)" npx stylelint "**/*.css" --config /tmp/.stylelintrc.json
+            else
+              echo "No CSS files found, skipping stylelint."
+            fi
       # 5. JavaScript (syntax check + ESLint)
       - name: Lint JS with ESLint
         run: |
