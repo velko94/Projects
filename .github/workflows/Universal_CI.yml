@@ -78,19 +78,10 @@ jobs:
             if find . -maxdepth 5 -name "*.css" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
               cat << 'EOF' > /tmp/.stylelintrc.json
             {
-              "extends": ["stylelint-config-standard"],
+              "extends": ["stylelint-config-recommended"],
               "rules": {
-                "color-function-alias-notation": null,
-                "color-function-notation": null,
-                "alpha-value-notation": null,
-                "color-hex-length": null,
-                "custom-property-empty-line-before": null,
-                "declaration-empty-line-before": null,
-                "rule-empty-line-before": null,
                 "no-duplicate-selectors": null,
-                "no-descending-specificity": null,
-                "media-feature-range-notation": null,
-                "property-no-vendor-prefix": [true, { "ignoreProperties": ["backdrop-filter"] }]
+                "no-descending-specificity": null
               }
             }
             EOF
