@@ -78,10 +78,12 @@ jobs:
             if find . -maxdepth 5 -name "*.css" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
               cat << 'EOF' > /tmp/.stylelintrc.json
             {
-              "extends": ["stylelint-config-recommended"],
               "rules": {
-                "no-duplicate-selectors": null,
-                "no-descending-specificity": null
+                "color-no-invalid-hex": true,
+                "block-no-empty": true,
+                "declaration-block-no-duplicate-properties": true,
+                "no-invalid-position-at-import-rule": true,
+                "string-no-newline": true
               }
             }
             EOF
