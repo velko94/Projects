@@ -114,8 +114,13 @@ resource "aws_apigatewayv2_route" "proxy" {
 
 # Deployment stage (e.g. PROD or ACC) with auto_deploy enabled on config/route changes
 resource "aws_apigatewayv2_stage" "stage" {
-  api_id      = aws_apigatewayv2_api.http_api.id
-  name        = upper(var.environment)
+  api_id = aws_apigatewayv2_api.http_api.id
+  name   = upper(var.environment)
+
+  default_route_settings {
+    throttling_burst_limit = 100
+    throttling_rate_limit  = 50
+  }
   auto_deploy = true
 }
 
@@ -127,3 +132,4 @@ resource "aws_lambda_permission" "apigw" {
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.http_api.execution_arn}/*/*"
 }
+
