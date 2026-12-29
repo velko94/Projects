@@ -86,24 +86,6 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
                 if "zone_id" in item:
                     batch.delete_item(Key={"zone_id": int(item["zone_id"])})
 
-    def get_all_zones(self) -> dict:
-        """Scans and retrieves all irrigation zones (fallback), returning them mapped by their zone IDs."""
-        response = self.table.scan()
-        items = response.get("Items", [])
-
-        zones_dict = {}
-        for item in items:
-            z_id = int(item["zone_id"])
-            zones_dict[z_id] = zone_to_dict(
-                zone_id=z_id,
-                name=item.get("name"),
-                status=item.get("status", DEFAULT_STATUS),
-                last_watered=item.get("last_watered", DEFAULT_LAST_WATERED),
-                last_watered_duration=item.get("last_watered_duration", DEFAULT_DURATION),
-                include_id=False,
-            )
-        return zones_dict
-
     def get_zones_by_user(self, owner: str) -> dict:
         """Retrieves irrigation zones strictly for a specific user using a filter."""
         response = self.table.scan(FilterExpression=Attr("owner").eq(owner))
@@ -260,5 +242,78 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
             status=item.get("status", DEFAULT_STATUS),
             last_watered=item.get("last_watered", DEFAULT_LAST_WATERED),
             last_watered_duration=item.get("last_watered_duration", DEFAULT_DURATION),
+            include_id=True,
+        )
+
+    def get_active_zones(self) -> list[dict]:
+        """Returns currently active ('on') zones with their started_at timestamps."""
+        response = self.table.scan(FilterExpression=Attr("status").eq("on"))
+        items = response.get("Items", [])
+
+        while "LastEvaluatedKey" in response:
+            response = self.table.scan(
+                FilterExpression=Attr("status").eq("on"),
+                ExclusiveStartKey=response["LastEvaluatedKey"],
+            )
+            items.extend(response.get("Items", []))
+
+        active = []
+        for item in items:
+            z_id = int(item["zone_id"])
+            started_raw = item.get("started_at")
+            started_at = float(started_raw) if started_raw not in (None, "") else None
+            active.append(
+                {
+                    **zone_to_dict(
+                        zone_id=z_id,
+                        name=item.get("name"),
+                        status=item.get("status", DEFAULT_STATUS),
+                        last_watered=item.get("last_watered", DEFAULT_LAST_WATERED),
+                        last_watered_duration=item.get("last_watered_duration", DEFAULT_DURATION),
+                        include_id=True,
+                    ),
+                    "started_at": started_at,
+                    "owner": item.get("owner"),
+                }
+            )
+        return active
+
+    def mark_zone_stopped(
+            self,
+            zone_id: int,
+            event_time: str,
+            duration: str,
+            owner: str | None = None,
+    ) -> dict | None:
+        """Marks a zone as off and updates last_watered and last_watered_duration."""
+        response = self.table.get_item(Key={"zone_id": int(zone_id)})
+        item = response.get("Item")
+        if not item:
+            return None
+
+        if owner is not None and item.get("owner") != owner:
+            return None
+
+        self.table.update_item(
+            Key={"zone_id": int(zone_id)},
+            UpdateExpression=(
+                "SET #st = :off, last_watered = :lw, "
+                "last_watered_duration = :dur, started_at = :sa"
+            ),
+            ExpressionAttributeNames={"#st": "status"},
+            ExpressionAttributeValues={
+                ":off": DEFAULT_STATUS,
+                ":lw": event_time,
+                ":dur": duration,
+                ":sa": None,
+            },
+        )
+
+        return zone_to_dict(
+            zone_id=int(zone_id),
+            name=item.get("name"),
+            status=DEFAULT_STATUS,
+            last_watered=event_time,
+            last_watered_duration=duration,
             include_id=True,
         )
