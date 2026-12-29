@@ -9,7 +9,7 @@ Unit tests for irrigation zone management logic:
 import pytest
 from fastapi import HTTPException
 
-from database.base import BaseUserRepository, BaseZoneRepozitory
+from database.base import BaseZoneRepository
 
 
 class InMemoryZoneRepository(BaseZoneRepository):
