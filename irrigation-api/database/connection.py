@@ -5,7 +5,6 @@ and defines the core User model schema.
 """
 
 import os
-
 from dotenv import load_dotenv
 from sqlalchemy import Column, Integer, String, create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
