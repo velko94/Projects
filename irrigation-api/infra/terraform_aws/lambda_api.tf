@@ -77,6 +77,7 @@ resource "aws_lambda_function" "api" {
       USERS_TABLE  = aws_dynamodb_table.users.name
       ZONES_TABLE  = aws_dynamodb_table.zones.name
       CORS_ORIGINS = join(",", var.cors_origins) # [CORS] Comma-separated list read by FastAPI middleware
+      JWT_SECRET   = var.jwt_secret
     }
   }
 }
