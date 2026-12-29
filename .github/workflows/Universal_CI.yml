@@ -121,34 +121,34 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         run: |
           if find . -maxdepth 5 -name "*.css" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
-            cat << 'EOF' > /tmp/.stylelintrc.json
-            {
-              "rules": {
-                "color-no-invalid-hex": true,
-                "block-no-empty": true,
-                "declaration-block-no-duplicate-properties": true,
-                "no-invalid-position-at-import-rule": true,
-                "string-no-newline": true
-              }
+            cat <<'EOF' > /tmp/.stylelintrc.json
+          {
+            "rules": {
+              "color-no-invalid-hex": true,
+              "block-no-empty": true,
+              "declaration-block-no-duplicate-properties": true,
+              "no-invalid-position-at-import-rule": true,
+              "string-no-newline": true
             }
-            EOF
+          }
+          EOF
             NODE_PATH="$(npm root -g)" npx stylelint "**/*.css" --config /tmp/.stylelintrc.json --fix || true
           fi
 
       - name: Lint CSS files
         run: |
           if find . -maxdepth 5 -name "*.css" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
-            cat << 'EOF' > /tmp/.stylelintrc.json
-            {
-              "rules": {
-                "color-no-invalid-hex": true,
-                "block-no-empty": true,
-                "declaration-block-no-duplicate-properties": true,
-                "no-invalid-position-at-import-rule": true,
-                "string-no-newline": true
-              }
+            cat <<'EOF' > /tmp/.stylelintrc.json
+          {
+            "rules": {
+              "color-no-invalid-hex": true,
+              "block-no-empty": true,
+              "declaration-block-no-duplicate-properties": true,
+              "no-invalid-position-at-import-rule": true,
+              "string-no-newline": true
             }
-            EOF
+          }
+          EOF
             NODE_PATH="$(npm root -g)" npx stylelint "**/*.css" --config /tmp/.stylelintrc.json
           else
             echo "No CSS files found, skipping stylelint."
