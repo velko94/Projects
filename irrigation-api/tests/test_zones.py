@@ -9,12 +9,11 @@ Unit tests for irrigation zone management logic:
 import pytest
 from fastapi import HTTPException
 
-from database.base import BaseUserRepository
+from database.base import BaseUserRepository, BaseZoneRepozitory
 
 
 class InMemoryZoneRepository(BaseZoneRepository):
     """In-memory mock repository for testing zone operations without a real database."""
-
     def __init__(self):
         self.storage = {
             1: {"name": "Greenhouse Zone", "owner": "default_user", "status": "off", "last_watered": "Never"},
