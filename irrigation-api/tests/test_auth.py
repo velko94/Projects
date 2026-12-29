@@ -6,6 +6,7 @@ Unit tests for authentication and JWT security logic:
 """
 
 import os
+import secrets
 from datetime import UTC, datetime, timedelta
 
 import jwt
@@ -70,7 +71,7 @@ def test_jwt_token_generation_and_verification():
 def test_jwt_token_expired_handling(monkeypatch):
     """Test 4: An expired JWT token must be rejected with HTTP 401."""
     username = "expired_user"
-    secret = os.getenv("JWT_SECRET", "test-secret-key-at-least-32-bytes-long")
+    secret = os.getenv("JWT_SECRET") or secrets.token_hex(32)
     monkeypatch.setenv("JWT_SECRET", secret)
 
     expired_payload = {"sub": username, "exp": datetime.now(UTC) - timedelta(minutes=15)}
@@ -88,7 +89,7 @@ def test_jwt_token_expired_handling(monkeypatch):
 def test_jwt_token_invalid_signature():
     """Test 5: A tampered or invalid JWT token must be rejected with HTTP 401."""
     forged_payload = {"sub": "hacker"}
-    forged_token = jwt.encode(forged_payload, "wrong_secret_key_that_is_32_bytes_long!", algorithm=ALGORITHM)
+    forged_token = jwt.encode(forged_payload, secrets.token_hex(32), algorithm=ALGORITHM)
 
     credentials = HTTPAuthorizationCredentials(scheme="Bearer", credentials=forged_token)
 
