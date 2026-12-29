@@ -116,6 +116,7 @@ async def toggle(
         raise HTTPException(status_code=404, detail="Zone not found.")
     return {"message": f"Zone {zone_id} toggled successfully.", "zone": zone}
 
+
 @router.post("/telemetry/", dependencies=[Depends(verify_api_key)])
 @limiter.limit("5/minute")
 def receive_telemetry(request: Request, data: SensorData):

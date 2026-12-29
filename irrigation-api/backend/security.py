@@ -46,6 +46,8 @@ def _get_jwt_secret() -> str:
     if not secret:
         raise RuntimeError("JWT_SECRET environment variable is required.")
     return secret
+
+
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 1
 security_bearer = HTTPBearer()
