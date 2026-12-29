@@ -16,6 +16,7 @@ exec > >(tee -a "$LOG_FILE") 2>&1
 echo "--- Cleaning up old caches and archives ---"
 rm -f "$ZIP_FILE"
 rm -rf "$PKG_DIR"
+rm -f $ZIP_FILE.base64sha256
 find . -maxdepth 3 -type d -name "__pycache__" -exec rm -rf {} +
 find . -maxdepth 3 -name "*.pyc" -delete
 
