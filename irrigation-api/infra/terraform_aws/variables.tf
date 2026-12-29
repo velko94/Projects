@@ -44,4 +44,5 @@ variable "jwt_secret" {
   type        = string
   description = "Secret key used to sign and verify JWT tokens"
   sensitive   = true
+  default     = ""
 }

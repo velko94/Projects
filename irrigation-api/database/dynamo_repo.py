@@ -86,6 +86,24 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
                 if "zone_id" in item:
                     batch.delete_item(Key={"zone_id": int(item["zone_id"])})
 
+    def get_all_zones(self) -> dict:
+        """Scans and retrieves all irrigation zones (fallback), returning them mapped by their zone IDs."""
+        response = self.table.scan()
+        items = response.get("Items", [])
+
+        zones_dict = {}
+        for item in items:
+            z_id = int(item["zone_id"])
+            zones_dict[z_id] = zone_to_dict(
+                zone_id=z_id,
+                name=item.get("name"),
+                status=item.get("status", DEFAULT_STATUS),
+                last_watered=item.get("last_watered", DEFAULT_LAST_WATERED),
+                last_watered_duration=item.get("last_watered_duration", DEFAULT_DURATION),
+                include_id=False,
+            )
+        return zones_dict
+
     def get_zones_by_user(self, owner: str) -> dict:
         """Retrieves irrigation zones strictly for a specific user using a filter."""
         response = self.table.scan(FilterExpression=Attr("owner").eq(owner))
@@ -261,7 +279,7 @@ class DynamoZoneRepository(BaseZoneRepository):  # type: ignore
         for item in items:
             z_id = int(item["zone_id"])
             started_raw = item.get("started_at")
-            started_at = float(started_raw) if started_raw not in (None, "") else None
+            started_at = float(started_raw) if started_raw is not None else None
             active.append(
                 {
                     **zone_to_dict(

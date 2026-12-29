@@ -59,6 +59,11 @@ resource "null_resource" "build_lambda_zip" {
   }
 }
 
+resource "random_password" "jwt_secret" {
+  length  = 48
+  special = false
+}
+
 resource "aws_lambda_function" "api" {
   function_name    = var.environment == "prod" ? "smart-irrigation-api" : "smart-irrigation-api-${var.environment}"
   role             = aws_iam_role.lambda_exec.arn
@@ -77,7 +82,7 @@ resource "aws_lambda_function" "api" {
       USERS_TABLE  = aws_dynamodb_table.users.name
       ZONES_TABLE  = aws_dynamodb_table.zones.name
       CORS_ORIGINS = join(",", var.cors_origins) # [CORS] Comma-separated list read by FastAPI middleware
-      JWT_SECRET   = var.jwt_secret
+      JWT_SECRET   = var.jwt_secret != "" ? var.jwt_secret : random_password.jwt_secret.result
     }
   }
 }
