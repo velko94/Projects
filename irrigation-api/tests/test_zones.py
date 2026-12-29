@@ -179,3 +179,38 @@ def test_delete_zone():
     assert 2 not in zones
 
     assert repo.delete_zone(999) is False
+
+
+def test_idor_delete_and_toggle_via_router(monkeypatch):
+    """BUG-001: Other authenticated users must not toggle or delete another user's zone."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    import routers.zones as zones_router
+
+    mock_repo = InMemoryZoneRepository()
+    mock_repo.storage[10] = {
+        "name": "Private Zone",
+        "owner": "alice",
+        "status": "off",
+        "last_watered": "Never",
+    }
+
+    monkeypatch.setattr(zones_router, "get_zone_repository", lambda: mock_repo)
+    monkeypatch.setattr(zones_router.database.factory, "get_zone_repository", lambda: mock_repo)
+
+    app = FastAPI()
+    app.include_router(zones_router.router)
+
+    current_user = {"value": "bob"}
+    app.dependency_overrides[zones_router.verify_jwt_token] = lambda: current_user["value"]
+
+    client = TestClient(app)
+
+    toggle_resp = client.post("/api/v1/zones/10/toggle")
+    assert toggle_resp.status_code == 404
+    assert mock_repo.storage[10]["status"] == "off"
+
+    delete_resp = client.delete("/api/v1/zones/10")
+    assert delete_resp.status_code == 404
+    assert 10 in mock_repo.storage

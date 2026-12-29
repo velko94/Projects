@@ -41,10 +41,15 @@ def check_pwd(raw_password: str, hex_from_db: str) -> bool:
 
 
 # JWT Configuration settings
-SECRET_KEY = os.getenv("JWT_SECRET", "super_secret_irrigation_jwt_key_change_in_production")
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 5  # Updated to a standard practical session window
+def _get_jwt_secret() -> str:
+    secret = os.getenv("JWT_SECRET", "").strip()
+    if not secret:
+        raise RuntimeError("JWT_SECRET environment variable is required.")
+    return secret
 
+
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 1
 security_bearer = HTTPBearer()
 
 
@@ -53,18 +58,18 @@ def create_access_token(data: dict) -> str:
     to_encode = data.copy()
     expire = datetime.now(UTC) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return jwt.encode(to_encode, _get_jwt_secret(), algorithm=ALGORITHM)
 
 
 def verify_jwt_token(credentials: HTTPAuthorizationCredentials = Security(security_bearer)) -> str:
     """Validates the Bearer JWT token from the authorization header and extracts the username."""
     token = credentials.credentials
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username: str = payload.get("sub")
-        if username is None:
+        payload = jwt.decode(token, _get_jwt_secret(), algorithms=[ALGORITHM])
+        username = payload.get("sub")
+        if not isinstance(username, str) or not username.strip():
             raise HTTPException(status_code=401, detail="Invalid token payload")
-        return username
+        return username.strip()
     except jwt.ExpiredSignatureError:
         raise HTTPException(status_code=401, detail="Token has expired") from None
     except jwt.PyJWTError:

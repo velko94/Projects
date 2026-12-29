@@ -14,6 +14,7 @@
     db_password: "ChangeMeInVaultOrExtraVars!"
     irrigation_api_key: "change-me-api-key"
     cors_origins: "http://localhost:8080"
+
     retention_days: 3
 
   tasks:
