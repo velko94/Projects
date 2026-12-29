@@ -42,7 +42,7 @@ jobs:
       - name: Autofix EOF newline on dev push
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         run: |
-          FILES=$(find . -maxdepth 5 \( -name "*.yml" -o -name "*.yaml" \) -not -path "*/.*" -not -path "./.github/workflows/*")
+          FILES=$(find . -maxdepth 5 \( -name "*.yml" -o -name "*.yaml" \) -not -path "*/.git/*" -not -path "*/node_modules/*")
           for f in $FILES; do
             if [ -n "$(tail -c1 "$f")" ]; then
               printf '\n' >> "$f"
@@ -51,7 +51,7 @@ jobs:
 
       - name: Lint YAML files
         run: |
-          if find . -maxdepth 5 \( -name "*.yml" -o -name "*.yaml" \) -not -path "*/.*" | grep -q .; then
+          if find . -maxdepth 5 \( -name "*.yml" -o -name "*.yaml" \) -not -path "*/.git/*" -not -path "*/node_modules/*" | grep -q .; then
             yamllint -d relaxed .
           else
             echo "No YAML files found, skipping yamllint."
@@ -89,7 +89,9 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         run: |
           find . -maxdepth 5 -name "*.html" -not -path "*/node_modules/*" -not -path "*/.*" | while read -r f; do
-            [ -n "$(tail -c1 "$f")" ] && printf '\n' >> "$f"
+            if [ -n "$(tail -c1 "$f")" ]; then
+              printf '\n' >> "$f"
+            fi
           done
 
       - name: Lint HTML files
@@ -98,6 +100,20 @@ jobs:
             htmlhint "**/*.html"
           else
             echo "No HTML files found, skipping htmlhint."
+          fi
+
+      # 7b. Bash / Shell
+      - name: Install shellcheck
+        run: |
+          sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Lint Bash scripts
+        run: |
+          SH_FILES=$(find . -maxdepth 5 -name "*.sh" -not -path "*/node_modules/*" -not -path "*/.*" || true)
+          if [ -n "$SH_FILES" ]; then
+            shellcheck -s bash $SH_FILES
+          else
+            echo "No .sh files found, skipping shellcheck."
           fi
 
       # 4. CSS
