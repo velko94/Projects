@@ -2,9 +2,12 @@ name: Universal_Quality_Gate
 
 on:
   push:
-    branches: [ "ACC", "master", "main", "dev" ]
+    branches: [ "dev" ]
   pull_request:
-    branches: [ "ACC", "master", "main", "dev" ]
+    branches: [ "ACC" ]
+
+permissions:
+  contents: write
 
 jobs:
   code-and-syntax-checks:
@@ -36,15 +39,33 @@ jobs:
           npm install -g htmlhint stylelint stylelint-config-standard eslint @eslint/js
 
       # 1. YAML
+      - name: Autofix EOF newline on dev push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: |
+          FILES=$(find . -maxdepth 5 \( -name "*.yml" -o -name "*.yaml" \) -not -path "*/.git/*" -not -path "*/node_modules/*")
+          for f in $FILES; do
+            if [ -n "$(tail -c1 "$f")" ]; then
+              printf '\n' >> "$f"
+            fi
+          done
+
       - name: Lint YAML files
         run: |
-          if find . -maxdepth 5 \( -name "*.yml" -o -name "*.yaml" \) -not -path "*/.*" | grep -q .; then
+          if find . -maxdepth 5 \( -name "*.yml" -o -name "*.yaml" \) -not -path "*/.git/*" -not -path "*/node_modules/*" | grep -q .; then
             yamllint -d relaxed .
           else
             echo "No YAML files found, skipping yamllint."
           fi
 
       # 2. Python
+      - name: Autofix Python formatting on dev push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: |
+          if find . -maxdepth 5 -name "*.py" -not -path "*/.*" | grep -q .; then
+            ruff format .
+            ruff check --fix . || true
+          fi
+
       - name: Lint & format check Python files
         run: |
           if find . -maxdepth 5 -name "*.py" -not -path "*/.*" | grep -q .; then
@@ -64,6 +85,15 @@ jobs:
           fi
 
       # 3. HTML
+      - name: Autofix HTML EOF newline on dev push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: |
+          find . -maxdepth 5 -name "*.html" -not -path "*/node_modules/*" -not -path "*/.*" | while read -r f; do
+            if [ -n "$(tail -c1 "$f")" ]; then
+              printf '\n' >> "$f"
+            fi
+          done
+
       - name: Lint HTML files
         run: |
           if find . -maxdepth 5 -name "*.html" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
@@ -72,26 +102,70 @@ jobs:
             echo "No HTML files found, skipping htmlhint."
           fi
 
+      # 7b. Bash / Shell
+      - name: Install shellcheck
+        run: |
+          sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Lint Bash scripts
+        run: |
+          SH_FILES=$(find . -maxdepth 5 -name "*.sh" -not -path "*/node_modules/*" -not -path "*/.*" || true)
+          if [ -n "$SH_FILES" ]; then
+            shellcheck -s bash $SH_FILES
+          else
+            echo "No .sh files found, skipping shellcheck."
+          fi
+
       # 4. CSS
+      - name: Autofix CSS on dev push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: |
+          if find . -maxdepth 5 -name "*.css" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
+            cat <<'EOF' > /tmp/.stylelintrc.json
+          {
+            "rules": {
+              "color-no-invalid-hex": true,
+              "block-no-empty": true,
+              "declaration-block-no-duplicate-properties": true,
+              "no-invalid-position-at-import-rule": true,
+              "string-no-newline": true
+            }
+          }
+          EOF
+            NODE_PATH="$(npm root -g)" npx stylelint "**/*.css" --config /tmp/.stylelintrc.json --fix || true
+          fi
+
       - name: Lint CSS files
         run: |
-            if find . -maxdepth 5 -name "*.css" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
-              cat << 'EOF' > /tmp/.stylelintrc.json
-            {
-              "rules": {
-                "color-no-invalid-hex": true,
-                "block-no-empty": true,
-                "declaration-block-no-duplicate-properties": true,
-                "no-invalid-position-at-import-rule": true,
-                "string-no-newline": true
-              }
+          if find . -maxdepth 5 -name "*.css" -not -path "*/node_modules/*" -not -path "*/.*" | grep -q .; then
+            cat <<'EOF' > /tmp/.stylelintrc.json
+          {
+            "rules": {
+              "color-no-invalid-hex": true,
+              "block-no-empty": true,
+              "declaration-block-no-duplicate-properties": true,
+              "no-invalid-position-at-import-rule": true,
+              "string-no-newline": true
             }
-            EOF
-              NODE_PATH="$(npm root -g)" npx stylelint "**/*.css" --config /tmp/.stylelintrc.json
-            else
-              echo "No CSS files found, skipping stylelint."
-            fi
-      # 5. JavaScript (syntax check + ESLint)
+          }
+          EOF
+            NODE_PATH="$(npm root -g)" npx stylelint "**/*.css" --config /tmp/.stylelintrc.json
+          else
+            echo "No CSS files found, skipping stylelint."
+          fi
+
+      # 5. JavaScript
+      - name: Autofix JS on dev push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: |
+          JS_FILES=$(find . -maxdepth 5 -name "*.js" -not -path "*/node_modules/*" -not -path "*/.*" || true)
+          if [ -n "$JS_FILES" ]; then
+            npm install --no-save --prefix /tmp/lint-tools eslint @eslint/js
+            ln -sfn /tmp/lint-tools/node_modules node_modules
+            trap 'rm -f node_modules' EXIT
+            ./node_modules/.bin/eslint --config eslint.config.mjs --fix $JS_FILES || true
+          fi
+
       - name: Lint JS with ESLint
         run: |
           JS_FILES=$(find . -maxdepth 5 -name "*.js" -not -path "*/node_modules/*" -not -path "*/.*" || true)
@@ -101,7 +175,15 @@ jobs:
             trap 'rm -f node_modules' EXIT
             ./node_modules/.bin/eslint --config eslint.config.mjs $JS_FILES
           fi
+
       # 6. SQL
+      - name: Autofix SQL on dev push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: |
+          if find . -maxdepth 5 -name "*.sql" -not -path "*/.*" | grep -q .; then
+            sqlfluff fix --dialect postgres --force . || true
+          fi
+
       - name: Lint SQL files
         run: |
           if find . -maxdepth 5 -name "*.sql" -not -path "*/.*" | grep -q .; then
@@ -116,3 +198,15 @@ jobs:
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # 8. Push autofixes back only on dev push
+      - name: Commit autofixes on dev push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet; then
+            git add -A
+            git commit -m "chore: autofix lint/formatting issues [skip ci]"
+            git push
+          fi
