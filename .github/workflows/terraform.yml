@@ -70,7 +70,6 @@ jobs:
           pip install --upgrade pip
           pip install ansible-lint
           ansible-lint .
-
 #  apply:
 #    name: Terraform Apply
 #    needs: validate-and-plan
@@ -98,3 +97,4 @@ jobs:
 #
 #      - name: Terraform Apply
 #        run: terraform apply -input=false -auto-approve
+
