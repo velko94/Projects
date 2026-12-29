@@ -3,8 +3,14 @@ name: Irrigation_CI
 on:
   push:
     branches: [ "master", "main", "ACC", "dev" ]
+    paths:
+      - "irrigation-api/**"
+      - ".github/workflows/Irrigation_CI.yml"
   pull_request:
     branches: [ "master", "main", "ACC", "dev" ]
+    paths:
+      - "irrigation-api/**"
+      - ".github/workflows/Irrigation_CI.yml"
 
 jobs:
   test:
