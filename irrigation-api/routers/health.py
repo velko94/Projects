@@ -1,14 +1,19 @@
 from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
-
-from database.connection import engine
 from database.factory import get_db_type, get_zone_repository
-
 router = APIRouter(tags=["Health"])
 
 
 def _check_postgres() -> bool:
+    try:
+        from sqlalchemy import text
+        from database.connection import engine
+    except ImportError:
+        return False
+
+    if engine is None:
+        return False
+
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
     return True
