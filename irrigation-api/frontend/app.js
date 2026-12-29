@@ -84,11 +84,6 @@ function startSlowRequestIndicator(message = "Working on it (response is taking 
             banner.style.display = "none";
             banner.textContent = "";
             banner.classList.remove("banner-info");
-            const isLocalHost =
-    window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-    const stopSlowIndicator = startSlowRequestIndicator(
-    isLocalHost ? "Creating account, please wait..." : "Registering via AWS, please wait..."
-);
         }
     };
 }
@@ -293,9 +288,6 @@ async function registerUser() {
 
     const isLocalHost =
         window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-    const stopSlowIndicator = startSlowRequestIndicator(
-        isLocalHost ? "Creating account, please wait..." : "Registering via AWS, please wait..."
-    );
 
     try {
         const response = await fetch(`${API_URL}/register`, {
