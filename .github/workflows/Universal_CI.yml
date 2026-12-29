@@ -44,7 +44,9 @@ jobs:
         run: |
           FILES=$(find . -maxdepth 5 \( -name "*.yml" -o -name "*.yaml" \) -not -path "*/.*" -not -path "./.github/workflows/*")
           for f in $FILES; do
-            [ -n "$(tail -c1 "$f")" ] && printf '\n' >> "$f"
+            if [ -n "$(tail -c1 "$f")" ]; then
+              printf '\n' >> "$f"
+            fi
           done
 
       - name: Lint YAML files
