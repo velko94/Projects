@@ -28,6 +28,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: true
+          fetch-depth : 0
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -59,7 +60,7 @@ jobs:
 
       - name: Optional gitleaks secret scan
         uses: gitleaks/gitleaks-action@v2
-        continue-on-error: true
+        continue-on-error: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -70,31 +71,31 @@ jobs:
           pip install --upgrade pip
           pip install ansible-lint
           ansible-lint .
+#  apply:
+#    name: Terraform Apply
+#    needs: validate-and-plan
+#    if: github.event_name == 'push' && (github.ref == 'refs/heads/ACC' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+#    runs-on: ubuntu-latest
+#    defaults:
+#      run:
+#        working-directory: irrigation-api/infra/terraform_aws
+#    env:
+#      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+#      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+#      AWS_DEFAULT_REGION: eu-central-1
+#
+#    steps:
+#      - name: Checkout code
+#        uses: actions/checkout@v4
+#
+#      - name: Setup Terraform
+#        uses: hashicorp/setup-terraform@v3
+#        with:
+#          terraform_version: 1.9.8
+#
+#      - name: Terraform Init
+#        run: terraform init -input=false
+#
+#      - name: Terraform Apply
+#        run: terraform apply -input=false -auto-approve
 
-  apply:
-    name: Terraform Apply
-    needs: validate-and-plan
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/ACC' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: irrigation-api/infra/terraform_aws
-    env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      AWS_DEFAULT_REGION: eu-central-1
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: 1.9.8
-
-      - name: Terraform Init
-        run: terraform init -input=false
-
-      - name: Terraform Apply
-        run: terraform apply -input=false -auto-approve
