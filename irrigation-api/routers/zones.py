@@ -81,29 +81,37 @@ def create_zone(request: Request, zone_data: ZoneCreate, current_user: str = Dep
     return repo.add_zone(zone_data.name, owner=current_user)
 
 
-@router.delete("/zones/{zone_id}", dependencies=[Depends(verify_jwt_token)])
+@router.delete("/zones/{zone_id}")
 @limiter.limit("5/minute")
-def delete_zone(request: Request, zone_id: int):
-    """Deletes an irrigation zone by its ID. Requires an active user JWT token."""
+def delete_zone(
+    request: Request,
+    zone_id: int,
+    current_user: str = Depends(verify_jwt_token),
+):
+    """Deletes an irrigation zone owned by the authenticated user."""
     utils.dummy_request_use(request)
     repo = get_zone_repository()
-    success = repo.delete_zone(zone_id)
+    success = repo.delete_zone(zone_id, owner=current_user)
     if not success:
         raise HTTPException(status_code=404, detail="Zone not found.")
     return {"message": f"Zone {zone_id} deleted successfully."}
 
 
-@router.post("/zones/{zone_id}/toggle", dependencies=[Depends(verify_jwt_token)])
+@router.post("/zones/{zone_id}/toggle")
 @limiter.limit("5/minute")
-async def toggle(request: Request, zone_id: int):
-    utils.dummy_request_use(request)
+async def toggle(
+    request: Request,
+    zone_id: int,
+    current_user: str = Depends(verify_jwt_token),
+):
     """
     Toggles an irrigation zone state (on/off) and updates the last watered timestamp.
     Protected by rate limiting (max 5 requests/minute) and JWT authentication.
     """
+    utils.dummy_request_use(request)
     event_time = datetime.now().strftime("%Y-%m-%d-%H:%M")
     repo = database.factory.get_zone_repository()
-    zone = repo.toggle_zone(zone_id, event_time)
+    zone = repo.toggle_zone(zone_id, event_time, owner=current_user)
     if not zone:
         raise HTTPException(status_code=404, detail="Zone not found.")
     return {"message": f"Zone {zone_id} toggled successfully.", "zone": zone}

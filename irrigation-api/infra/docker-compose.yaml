@@ -33,6 +33,7 @@ services:
       - DB_HOST=${DB_HOST}
       - CORS_ORIGINS=${CORS_ORIGINS}
       - NTFY_TOPIC=${NTFY_TOPIC:-ravna-watchdog-test}
+      - JWT_SECRET=${JWT_SECRET}
     restart: on-failure:5
     depends_on:
       irrigation-db:
