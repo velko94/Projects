@@ -163,6 +163,7 @@ jobs:
           POSTGRES_DB: "irrigation"
           DB_HOST: "localhost"
         run: |
+          python - << 'EOF'
           from fastapi.testclient import TestClient
           from backend.security import verify_jwt_token
           from main import app
@@ -178,3 +179,4 @@ jobs:
           finally:
               app.dependency_overrides.clear()
           print("Smoke check passed!")
+          EOF
