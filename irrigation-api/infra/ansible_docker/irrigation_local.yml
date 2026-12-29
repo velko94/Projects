@@ -67,6 +67,7 @@
         - {src: "{{local_project_dir}}/requirements.txt", dest: "{{staging_dir}}/requirements.txt"}
         - {src: "{{local_project_dir}}/main.py", dest: "{{staging_dir}}/main.py"}
         - {src: "{{local_project_dir}}/utils.py", dest: "{{staging_dir}}/utils.py"}
+        - {src: "{{local_project_dir}}/watchdog.py", dest: "{{staging_dir}}/watchdog.py"}
         - {src: "{{local_project_dir}}/infra/docker-compose.yaml", dest: "{{staging_dir}}/infra/docker-compose.yaml"}
 
     - name: Clean target project directory on VM
@@ -124,3 +125,12 @@
           psql -U {{db_user}} -d {{db_name}}
           -c "DELETE FROM irrigation_logs WHERE created_at < NOW() - INTERVAL '{{retention_days}} days';"
           >/dev/null 2>&1
+
+    - name: Configure periodic cron job for irrigation watchdog
+      ansible.builtin.cron:
+        name: "Ravna irrigation watchdog"
+        minute: "*/5"
+        job: >-
+          docker exec -e NTFY_TOPIC="{{ ntfy_topic | default('ravna-watchdog-test') }}"
+          irrigation-BE python -c 'from watchdog import run_watchdog; run_watchdog()'
+          >> /var/log/ravna-watchdog.log 2>&1

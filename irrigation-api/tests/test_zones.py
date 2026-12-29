@@ -12,11 +12,10 @@ from fastapi import HTTPException
 from database.base import BaseZoneRepository
 
 
-class InMemoryZoneRepository(BaseZoneRepository):  # type: ignore
+class InMemoryZoneRepository(BaseZoneRepository):
     """In-memory mock repository for testing zone operations without a real database."""
 
     def __init__(self):
-        # Pre-populate with a couple of mock zones for testing
         self.storage = {
             1: {"name": "Greenhouse Zone", "owner": "default_user", "status": "off", "last_watered": "Never"},
             2: {
@@ -32,7 +31,7 @@ class InMemoryZoneRepository(BaseZoneRepository):  # type: ignore
         """Retrieves irrigation zones for a specific user."""
         return {z_id: data for z_id, data in self.storage.items() if data.get("owner") == owner}
 
-    def get_all_zones(self) -> dict:  # type: ignore
+    def get_all_zones(self) -> dict:
         """Retrieves all zones from in-memory storage."""
         return self.storage
 
@@ -53,7 +52,7 @@ class InMemoryZoneRepository(BaseZoneRepository):  # type: ignore
 
         return zone
 
-    def add_zone(self, name: str, owner: str = "default_user") -> dict:  # type: ignore
+    def add_zone(self, name: str, owner: str = "default_user") -> dict:
         """Adds a new zone if the name is unique."""
         for z in self.storage.values():
             if z["name"] == name and z.get("owner") == owner:
@@ -63,7 +62,7 @@ class InMemoryZoneRepository(BaseZoneRepository):  # type: ignore
         self.next_id += 1
 
         new_zone = {"id": new_id, "name": name, "owner": owner, "status": "off", "last_watered": "Never"}
-        self.storage[new_id] = new_zone  # type: ignore
+        self.storage[new_id] = new_zone
         return new_zone
 
     def delete_zone(self, zone_id: int, owner: str = None) -> bool:  # type: ignore
@@ -75,7 +74,7 @@ class InMemoryZoneRepository(BaseZoneRepository):  # type: ignore
             return True
         return False
 
-    def rename_zone(self, zone_id: int, new_name: str, owner: str | None = None) -> dict | None:  # type: ignore
+    def rename_zone(self, zone_id: int, new_name: str, owner: str | None = None) -> dict | None:
         """Renames a zone if it exists and belongs to the owner."""
         zone = self.storage.get(zone_id)
         if not zone:
@@ -88,11 +87,44 @@ class InMemoryZoneRepository(BaseZoneRepository):  # type: ignore
         zone["name"] = new_name
         return {"id": zone_id, **zone}
 
+    def get_active_zones(self) -> list[dict]:
+        """Returns currently active ('on') zones from in-memory storage."""
+        return [
+            {
+                "id": zone_id,
+                "name": data.get("name"),
+                "owner": data.get("owner"),
+                "started_at": data.get("started_at"),
+            }
+            for zone_id, data in self.storage.items()
+            if data.get("status") == "on"
+        ]
+
+    def mark_zone_stopped(
+        self,
+        zone_id: int,
+        event_time: str,
+        duration: str,
+        owner: str | None = None,
+    ) -> dict | None:
+        """Marks a zone as off in memory and updates last watering metadata."""
+        zone = self.storage.get(zone_id)
+        if not zone:
+            return None
+        if owner is not None and zone.get("owner") != owner:
+            return None
+
+        zone["status"] = "off"
+        zone["last_watered"] = event_time
+        zone["last_watered_duration"] = duration
+        zone.pop("started_at", None)
+        return {"id": zone_id, **zone}
+
 
 @pytest.fixture(autouse=True)
 def override_zone_repository(monkeypatch):
     """Fixture to inject the in-memory zone mock repository."""
-    mock_zone_repo = InMemoryZoneRepository()  # type: ignore
+    mock_zone_repo = InMemoryZoneRepository()
     monkeypatch.setattr("database.factory.get_zone_repository", lambda: mock_zone_repo)
     monkeypatch.setattr("routers.zones.get_zone_repository", lambda: mock_zone_repo)
     return mock_zone_repo
@@ -100,7 +132,7 @@ def override_zone_repository(monkeypatch):
 
 def test_get_all_zones():
     """Test 1: Successfully retrieves all pre-configured zones."""
-    repo = InMemoryZoneRepository()  # type: ignore
+    repo = InMemoryZoneRepository()
     zones = repo.get_all_zones()
 
     assert len(zones) == 2
@@ -110,46 +142,40 @@ def test_get_all_zones():
 
 def test_toggle_zone_state():
     """Test 2: Toggling a zone flips its status and updates the timestamp when activated."""
-    repo = InMemoryZoneRepository()  # type: ignore
+    repo = InMemoryZoneRepository()
     timestamp = "2026-06-06 12:00:00"
 
-    # Toggle Zone 1 from 'off' to 'on'
     updated = repo.toggle_zone(1, timestamp)
     assert updated["status"] == "on"
     assert updated["last_watered"] == timestamp
 
-    # Toggle Zone 1 again from 'on' back to 'off'
     updated_again = repo.toggle_zone(1, timestamp)
     assert updated_again["status"] == "off"
 
 
 def test_add_zone_success_and_duplicate():
     """Test 3: Adding a new zone succeeds, while adding a duplicate name raises HTTP 400."""
-    repo = InMemoryZoneRepository()  # type: ignore
+    repo = InMemoryZoneRepository()
 
-    # Add a unique new zone
     new_zone = repo.add_zone("Orchard Section")
     assert new_zone["name"] == "Orchard Section"
     assert new_zone["status"] == "off"
 
-    # Attempting to add a zone with an existing name should raise HTTP 400
     with pytest.raises(HTTPException) as exc_info:
         repo.add_zone("Greenhouse Zone")
 
     assert exc_info.value.status_code == 400
-    assert "already exists" in exc_info.value.detail  # type: ignore
+    assert "already exists" in exc_info.value.detail
 
 
 def test_delete_zone():
     """Test 4: Deleting a zone removes it from storage successfully."""
-    repo = InMemoryZoneRepository()  # type: ignore
+    repo = InMemoryZoneRepository()
 
-    # Delete existing zone 2
     success = repo.delete_zone(2)
     assert success is True
 
     zones = repo.get_all_zones()
     assert 2 not in zones
 
-    # Deleting non-existent zone should return False
     assert repo.delete_zone(999) is False

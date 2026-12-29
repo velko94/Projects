@@ -4,6 +4,8 @@ Includes strict Pydantic data validation for usernames and passwords,
 along with Rate Limiting protection against brute-force attacks.
 """
 
+import base64
+import json
 import re
 
 from fastapi import APIRouter, Request
@@ -15,8 +17,29 @@ from slowapi.util import get_remote_address
 import utils
 from backend.users import login_user, register_user
 
+
+def get_token_or_ip_key(request: Request) -> str:
+    """Identifies requests by JWT subject/username or token, falling back to client IP."""
+    auth_header = request.headers.get("Authorization", "")
+    if auth_header.startswith("Bearer "):
+        token = auth_header.removeprefix("Bearer ").strip()
+        if token:
+            try:
+                parts = token.split(".")
+                if len(parts) >= 2:
+                    padded = parts[1] + "=" * (-len(parts[1]) % 4)
+                    payload = json.loads(base64.urlsafe_b64decode(padded))
+                    subject = payload.get("sub") or payload.get("username")
+                    if subject:
+                        return f"user:{subject}"
+            except Exception:
+                pass
+            return f"token:{token}"
+    return f"ip:{get_remote_address(request)}"
+
+
+limiter = Limiter(key_func=get_token_or_ip_key, default_limits=["5/minute"])
 router = APIRouter(prefix="/api/v1", tags=["Auth"])
-limiter = Limiter(key_func=get_remote_address)
 
 
 class UserRegister(BaseModel):
@@ -66,7 +89,7 @@ def register_user_endpoint(request: Request, user_data: UserRegister):
     utils.dummy_request_use(request)
     """
     Endpoint for registering a new user.
-    Protected by a rate limit of 5 requests per minute per IP address.
+    Protected by a rate limit of 5 requests per minute per token/user (or IP fallback).
     """
     return register_user(user_data.username, user_data.password)
 
@@ -77,6 +100,6 @@ def login_endpoint(request: Request, user_data: UserRegister):
     utils.dummy_request_use(request)
     """
     Endpoint for user authentication (login).
-    Protected by a rate limit of 5 requests per minute per IP address.
+    Protected by a rate limit of 5 requests per minute per token/user (or IP fallback).
     """
     return login_user(user_data.username, user_data.password)

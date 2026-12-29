@@ -41,6 +41,21 @@ class BaseZoneRepository(ABC):
     @abstractmethod
     def delete_zone(self, zone_id: int, owner: str = None) -> bool:  # type: ignore
         """Deletes an irrigation zone by its ID."""
+
     @abstractmethod
     def rename_zone(self, zone_id: int, new_name: str, owner: str | None = None) -> dict | None:
         """Renames an irrigation zone by its ID."""
+
+    @abstractmethod
+    def get_active_zones(self) -> list[dict]:
+        """Returns currently active ('on') zones with their started_at timestamps."""
+
+    @abstractmethod
+    def mark_zone_stopped(
+        self,
+        zone_id: int,
+        event_time: str,
+        duration: str,
+        owner: str | None = None,
+    ) -> dict | None:
+        """Marks a zone as off and updates last_watered and last_watered_duration."""
