@@ -214,3 +214,35 @@ def test_idor_delete_and_toggle_via_router(monkeypatch):
     delete_resp = client.delete("/api/v1/zones/10")
     assert delete_resp.status_code == 404
     assert 10 in mock_repo.storage
+
+def test_owner_can_toggle_and_delete_own_zone(monkeypatch):
+    """Positive check: owner can toggle and delete their own zone via router."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    import routers.zones as zones_router
+
+    mock_repo = InMemoryZoneRepository()
+    mock_repo.storage[10] = {
+        "name": "Alice Zone",
+        "owner": "alice",
+        "status": "off",
+        "last_watered": "Never",
+    }
+
+    monkeypatch.setattr(zones_router, "get_zone_repository", lambda: mock_repo)
+    monkeypatch.setattr(zones_router.database.factory, "get_zone_repository", lambda: mock_repo)
+
+    app = FastAPI()
+    app.include_router(zones_router.router)
+    app.dependency_overrides[zones_router.verify_jwt_token] = lambda: "alice"
+
+    client = TestClient(app)
+
+    toggle_resp = client.post("/api/v1/zones/10/toggle")
+    assert toggle_resp.status_code == 200
+    assert mock_repo.storage[10]["status"] == "on"
+
+    delete_resp = client.delete("/api/v1/zones/10")
+    assert delete_resp.status_code == 200
+    assert 10 not in mock_repo.storage
