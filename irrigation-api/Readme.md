@@ -4,8 +4,7 @@ A dual-mode IoT control plane and web dashboard for managing agricultural irriga
 
 - **Live Production App:** `https://irrigation.velkorizov.com`
 - **Portfolio / Showcase (`vizitka`, separate deliverable):** `velkorizov.com` / `www.velkorizov.com`
-- **Scope & Hardware Boundary:** This repository implements the cloud/edge **control plane** and REST API (`toggle` updates zone state in DB; `telemetry` evaluates soil humidity without persisting full sensor history). Physical controller/relay firmware lives outside this repository.
-
+- **Scope & Hardware Boundary:** This repository implements the cloud/edge **control plane** and REST API (`toggle` updates zone state in DB; full soil-humidity evaluation/persistence in `telemetry` and physical relay/hardware drivers are yet to be implemented and tracked in [`Roadmap.md`](Roadmap.md)).
 ---
 
 ## 🖼️ Panel Preview
