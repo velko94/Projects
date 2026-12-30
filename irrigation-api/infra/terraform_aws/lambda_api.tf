@@ -54,13 +54,18 @@ resource "null_resource" "build_lambda_zip" {
     always_run = timestamp()
   }
   provisioner "local-exec" {
-    command     = "bash ./build_lambda.sh && aws lambda update-function-code --function-name ${var.environment == "prod" ? "smart-irrigation-api" : "smart-irrigation-api-${var.environment}"} --zip-file fileb://infra/aws_deploy/lambda.zip --region eu-central-1"
+    command     = "bash ./build_lambda.sh && aws lambda update-function-code --function-name ${var.environment == "prod" ? "smart-irrigation-api" : "smart-irrigation-api-${var.environment}"} --zip-file fileb://infra/aws_deploy/lambda.zip --region ${var.aws_region}"
     working_dir = "${path.module}/../.."
   }
 }
 
 resource "random_password" "jwt_secret" {
   length  = 48
+  special = false
+}
+
+resource "random_password" "irrigation_api_key" {
+  length  = 32
   special = false
 }
 
@@ -83,6 +88,7 @@ resource "aws_lambda_function" "api" {
       ZONES_TABLE  = aws_dynamodb_table.zones.name
       CORS_ORIGINS = join(",", var.cors_origins) # [CORS] Comma-separated list read by FastAPI middleware
       JWT_SECRET   = var.jwt_secret != "" ? var.jwt_secret : random_password.jwt_secret.result
+      IRRIGATION_API_KEY = var.irrigation_api_key != "" ? var.irrigation_api_key : random_password.irrigation_api_key.result
     }
   }
 }

@@ -46,3 +46,11 @@ variable "jwt_secret" {
   sensitive   = true
   default     = ""
 }
+
+#irrigation api key for the lambda
+variable "irrigation_api_key" {
+  type        = string
+  description = "Optional override for telemetry API key; if empty, Terraform generates one"
+  sensitive   = true
+  default     = ""
+}

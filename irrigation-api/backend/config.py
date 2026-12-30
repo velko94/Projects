@@ -11,8 +11,7 @@ IS_AWS_LAMBDA = bool(os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
 
 # API Key security settings
 API_KEY_NAME = "X-API-KEY"
-API_KEY = os.getenv("IRRIGATION_API_KEY")
+API_KEY = (os.getenv("IRRIGATION_API_KEY") or "").strip()
 
-# Fail-fast check to ensure security credentials are properly provisioned
-# if not API_KEY:
-#     raise ValueError("CRITICAL ERROR: IRRIGATION_API_KEY environment variable is not set")
+if not API_KEY:
+    raise ValueError("CRITICAL ERROR: IRRIGATION_API_KEY environment variable is not set")

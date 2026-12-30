@@ -15,17 +15,22 @@ Tracking document for open issues, security/hardware risks, and pending setup it
     - Enforced owner filtering in both `PostgresZoneRepository` and `DynamoZoneRepository` (`delete_zone` and `toggle_zone`).
     - Added negative and positive router isolation tests (`test_idor_delete_and_toggle_via_router` and `test_owner_can_toggle_and_delete_own_zone`) in `tests/test_zones.py`.
 
-- **[BUG-002] Potential publicly known JWT secret in Lambda**
-  - **Area:** `backend` (`security.py`) / `infra` (Terraform)
-  - **Symptom:** Lambda may sign/verify tokens using the default secret `super_secret_irrigation_jwt_key_change_in_production`.
-  - **Root cause:** `security.py` defines a default secret fallback and Terraform does not set `JWT_SECRET` on the Lambda function.
-  - **Fix:** Verify whether `JWT_SECRET` is configured manually in the AWS console, enforce a strong secret via Terraform/environment configuration, and remove insecure defaults in production.
+- **[BUG-002] Potential publicly known JWT secret in Lambda** — **Status:** Resolved (2026-12-30)
+  - **Area:** `backend` (`security.py`) / `infra` (Terraform `providers.tf`, `lambda_api.tf`)
+  - **Symptom:** Lambda could sign/verify tokens using a default/publicly known secret.
+  - **Root cause:** Default secret fallback in code and missing `JWT_SECRET` wiring in Terraform.
+  - **Resolution:**
+    - Removed hardcoded/default secret fallback in `backend/security.py` (`_get_jwt_secret()` now requires `JWT_SECRET` and raises `RuntimeError` if missing).
+    - Added `hashicorp/random` provider in `providers.tf` and `random_password.jwt_secret` (length 48) in `lambda_api.tf` to provision a strong secret without manual prompts.
 
-- **[BUG-003] Telemetry endpoint accepts requests without an API key**
-  - **Area:** `backend` (`config.py` / telemetry route) / `infra` (Terraform)
-  - **Symptom:** Requests without an API key header can reach the telemetry endpoint.
-  - **Root cause:** The fail-fast check for `IRRIGATION_API_KEY` in `config.py` is commented out, and Terraform does not inject `IRRIGATION_API_KEY` into Lambda; when unset, `None != None` evaluates to `False` and bypasses enforcement.
-  - **Fix:** Uncomment and enforce the fail-fast check, and configure `IRRIGATION_API_KEY` cleanly in deployment/Terraform.
+- **[BUG-003] Telemetry endpoint accepts requests without an API key** — **Status:** Resolved (2026-12-30)
+  - **Area:** `backend` (`config.py`) / `infra` (Terraform `lambda_api.tf`)
+  - **Symptom:** Requests without an API key header could reach the telemetry endpoint.
+  - **Root cause:** The fail-fast check for `IRRIGATION_API_KEY` in `config.py` was commented out, and Terraform did not inject `IRRIGATION_API_KEY` into Lambda.
+  - **Resolution:**
+    - Enabled and trimmed the fail-fast `IRRIGATION_API_KEY` check in `backend/config.py`.
+    - Added `variable "irrigation_api_key"`, `random_password.irrigation_api_key`, and `IRRIGATION_API_KEY` in `aws_lambda_function.api` environment variables in `infra/terraform_aws/lambda_api.tf`.
+    - Verified `401` without header and `200` with the provisioned `X-API-KEY` on `/PROD/api/v1/telemetry/`.
 
 - **[BUG-004] Environment variable name mismatch across Terraform and application code (`ACC` vs. `PROD` tables)**
   - **Area:** `backend` / `infra` (Terraform)
@@ -38,20 +43,6 @@ Tracking document for open issues, security/hardware risks, and pending setup it
   - **Symptom:** Once total zones in the table exceed 30, the oldest zones are deleted across all users regardless of ownership.
   - **Root cause:** Global table trim logic acts like a demo cap rather than a per-user/tenant policy.
   - **Fix:** Scope cleanup/limits per user/tenant or adjust retention logic for multi-user behavior.
-
----
-
-## 🟡 Portfolio (`vizitka`) Setup Steps Still to Finish / Polish
-
-- **[VIZ-001] Private S3 bucket for `vizitka` static assets (including `assets/cv.pdf`)**
-  - **Area:** `infra` / `vizitka` (`velkorizov.com`, `www.velkorizov.com`)
-  - **Status:** Pending / verify configuration.
-  - **Notes:** Keep static files (including `assets/cv.pdf`) in a private S3 bucket with public access blocked via ACL / Block Public Access.
-
-- **[VIZ-002] CloudFront distribution for `vizitka` (`velkorizov.com` & `www.velkorizov.com`)**
-  - **Area:** `infra` / `vizitka`
-  - **Status:** Pending / verify configuration.
-  - **Notes:** Configure CloudFront with the S3 origin, alternate domain names (`velkorizov.com` and `www.velkorizov.com`), a valid certificate from `us-east-1`, and `index.html` as the default root object.
 
 - **[VIZ-003] Cloudflare DNS `CNAME` records and verification for `vizitka`**
   - **Area:** `dns` / `vizitka`
