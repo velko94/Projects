@@ -5,6 +5,10 @@ A dual-mode IoT control plane and web dashboard for managing agricultural irriga
 - **Live Production App:** `https://irrigation.velkorizov.com`
 - **Portfolio / Showcase (`vizitka`, separate deliverable):** `velkorizov.com` / `www.velkorizov.com`
 - **Scope & Hardware Boundary:** This repository implements the cloud/edge **control plane** and REST API (`toggle` updates zone state in DB; full soil-humidity evaluation/persistence in `telemetry` and physical relay/hardware drivers are yet to be implemented and tracked in [`Roadmap.md`](Roadmap.md)).
+
+> **Engineering Highlights:** Dual DB repositories (`postgres` / `dynamo`) behind one factory · IDOR ownership isolation (`BUG-001`) · Fail-fast secrets & `gitleaks` checks · Automated Lambda packaging on `terraform apply` 
+>  GitHub Actions workflows (Python, YAML, SQL, JS/CSS/HTML, Bash, Terraform)· 60-minute over-watering watchdog.
+
 ---
 
 ## 🖼️ Panel Preview
@@ -12,8 +16,8 @@ A dual-mode IoT control plane and web dashboard for managing agricultural irriga
 - **Guest view:** Shows sample zones (*Tomatoes and Pepper*, *Cucumbers and Squash*, *Strawberries*) before authentication.
 - **Authenticated view:** Shows user-owned zones (e.g., `Trees1`), rename action, `Turn On` / `Delete Zone`, and last watering metadata.
 
-![Ravna Smart Irrigation Panel — Authenticated View](docs/panel-auth.png)
 ![Ravna Smart Irrigation Panel — Guest View](docs/panel-guest.png)
+![Ravna Smart Irrigation Panel — Authenticated View](docs/panel-auth.png)
 
 ## 🧭 How to Use
 
@@ -76,6 +80,16 @@ A dual-mode IoT control plane and web dashboard for managing agricultural irriga
 - Served via `nginx:alpine` in Docker (proxying `/api/` and `/health` to `irrigation-backend:8000`) or hosted as static assets in AWS.
 
 ---
+
+## ✨ UX & Security Details
+
+- **Live Valve State & Feedback:** Toggling a zone switches between `VALVE CLOSED` (`OFF`) and `VALVE OPEN` (`RUNNING`) with a distinct valve visual, shows a `Signing in, please wait...` indicator on slow/cold requests, surfaces session-expiry notices, and carries the registered username into login.
+- **Validation & Ownership Rules:** Enforces per-user unique zone names on create/rename, supports Cyrillic zone names with regex filtering, and applies minimum length/complexity rules for accounts.
+- **Password Handling:** Uses one-way `bcrypt` hashes (stored as hex strings) verified on the backend rather than reversible decryption.
+- **Duration Formatting:** Formats elapsed runs from seconds/minutes up to multi-day readouts (`Xd Yh Zm Ws`) as a fallback beyond the watchdog limit.
+- **Safe Terraform Packaging & Adoption:** `build_lambda.sh` (triggered on `terraform apply`) cleans old artifacts, installs/filters dependencies, builds a fresh zip with logs, and updates Lambda; `import_existing.sh` imports pre-existing AWS resources into Terraform state before applying changes.
+
+For full packaging notes and edge cases, see [`BUGS.md`](BUGS.md) and [`Roadmap.md`](Roadmap.md).
 
 ## 🚀 Deployment & Setup
 
