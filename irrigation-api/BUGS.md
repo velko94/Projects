@@ -20,6 +20,11 @@ Tracking document for open issues, security/hardware risks, and pending setup it
   - **Context:** Intentional cost-control cap to avoid paying for stale records in a personal/low-cost deployment.
   - **Resolution:** Kept global trim behavior as designed; documented in `README.md`.
 
+- **[BUG-006] Edge cron retention fails due to missing `irrigation_logs` table** — **Status:** Open (non-blocking)
+  - **Area:** `edge` / `docker` / `cron`
+  - **Symptom:** Retention cleanup does not execute as intended because `irrigation_logs` is absent in the active schema/volume; container startup is unaffected.
+  - **Fix:** Verify migrations/volume mount for `irrigation_logs` or guard the cron job so missing-table states are explicitly reported.
+  - 
 ---
 
 ## 🔵 Minor Notes, Hardware Safeguards & Backlog
