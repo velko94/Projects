@@ -6,11 +6,14 @@ Tracking document for open issues, security/hardware risks, and pending setup it
 
 ## 🔴 Critical Issues (Fix Before Release / Showcase)
 
-- **[BUG-001] IDOR in zone `delete` and `toggle` routes**
-  - **Area:** `backend` (`routers/zones.py`)
-  - **Symptom:** Any authenticated user can delete or toggle another user's zone by ID.
-  - **Root cause:** `delete_zone` and `toggle` do not pass `owner` to the repository layer, whereas the repository only filters by `owner` when provided (`rename` already passes it properly).
-  - **Fix:** Pass `owner` consistently in `delete` and `toggle`, and add a test verifying owner isolation.
+- **[BUG-001] IDOR in zone `delete` and `toggle` routes** — **Status:** Resolved (2026-12-30)
+  - **Area:** `backend` (`routers/zones.py`, `database/postgres_repo.py`, `database/dynamo_repo.py`)
+  - **Symptom:** Any authenticated user could delete or toggle another user's zone by ID.
+  - **Root cause:** `delete_zone` and `toggle` did not pass `owner` to the repository layer, whereas the repository only filtered by `owner` when provided.
+  - **Resolution:**
+    - Passed `owner=current_user` consistently in `DELETE /api/v1/zones/{zone_id}` and `POST /api/v1/zones/{zone_id}/toggle`.
+    - Enforced owner filtering in both `PostgresZoneRepository` and `DynamoZoneRepository` (`delete_zone` and `toggle_zone`).
+    - Added negative and positive router isolation tests (`test_idor_delete_and_toggle_via_router` and `test_owner_can_toggle_and_delete_own_zone`) in `tests/test_zones.py`.
 
 - **[BUG-002] Potential publicly known JWT secret in Lambda**
   - **Area:** `backend` (`security.py`) / `infra` (Terraform)
