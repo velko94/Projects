@@ -195,3 +195,21 @@ pytest
 # Run Ruff linter (configured via ruff.toml)
 ruff check .
 ```
+## 📚 Documentation & Roadmap
+
+- **Roadmap:** [`Roadmap.md`](Roadmap.md) — completed phases, deferred telemetry/water-usage math, standalone repo extraction, and the hardware/WAN relay bonus track.
+- **Known Issues & Trade-Offs:** [`BUGS.md`](BUGS.md) — fixed bugs (`BUG-001`–`BUG-004`), intentional caps (`BUG-005`), open non-blocking items (`BUG-006`), and review notes.
+
+## 🤝 Contributing
+
+1. Fork the repository and create a branch from `dev` / `ACC` (e.g., `feature/<name>`).
+2. Run local checks (`pytest`, `ruff check .`) and keep changes scoped to the control plane.
+3. Open a pull request so the CI gates (`Irrigation_CI.yml`, `Terraform_Checks`, `Universal_CI.yml`) run before merging to `master`/`main`.
+
+## 👤 Author
+
+- **Velko Rizov** — `vrizov5@gmail.com` · `https://velkorizov.com`
+
+## 📄 License
+
+Portfolio / personal engineering showcase. Add a `LICENSE` file to the repository root if you intend to grant formal open-source reuse terms.
