@@ -1,58 +1,24 @@
-# Known Issues, Bugs & Release Checklist — Ravna Project & Portfolio (`vizitka`)
+# Known Issues, Bugs & Release Checklist — Ravna Project & P
 
 Tracking document for open issues, security/hardware risks, and pending setup items before final release and showcase.
 
+| ID | Area | Status | Notes |
+| :--- | :--- | :--- | :--- |
+| `BUG-001` | `backend` | Fixed (2026-12-30) | Owner isolation enforced on `delete` and `toggle` |
+| `BUG-002` | `backend` / `infra` | Fixed (2026-12-30) | Fail-fast `JWT_SECRET` + Terraform `random_password` |
+| `BUG-003` | `backend` / `infra` | Fixed (2026-12-30) | Fail-fast `IRRIGATION_API_KEY` + `401`/`200` verified |
+| `BUG-004` | `backend` / `infra` | Open / Pending alignment | Env var names still differ unless fallback or TF update is applied |
+| `BUG-005` | `backend` | Won't Fix / By Design | Global zone cap (`MAX_ZONES`) kept for cost control |
+
 ---
 
-## 🔴 Critical Issues (Fix Before Release / Showcase)
+## 🔴 Critical / Open Issues (Fix Before Release / Showcase)
 
-- **[BUG-001] IDOR in zone `delete` and `toggle` routes** — **Status:** Resolved (2026-12-30)
-  - **Area:** `backend` (`routers/zones.py`, `database/postgres_repo.py`, `database/dynamo_repo.py`)
-  - **Symptom:** Any authenticated user could delete or toggle another user's zone by ID.
-  - **Root cause:** `delete_zone` and `toggle` did not pass `owner` to the repository layer, whereas the repository only filtered by `owner` when provided.
-  - **Resolution:**
-    - Passed `owner=current_user` consistently in `DELETE /api/v1/zones/{zone_id}` and `POST /api/v1/zones/{zone_id}/toggle`.
-    - Enforced owner filtering in both `PostgresZoneRepository` and `DynamoZoneRepository` (`delete_zone` and `toggle_zone`).
-    - Added negative and positive router isolation tests (`test_idor_delete_and_toggle_via_router` and `test_owner_can_toggle_and_delete_own_zone`) in `tests/test_zones.py`.
-
-- **[BUG-002] Potential publicly known JWT secret in Lambda** — **Status:** Resolved (2026-12-30)
-  - **Area:** `backend` (`security.py`) / `infra` (Terraform `providers.tf`, `lambda_api.tf`)
-  - **Symptom:** Lambda could sign/verify tokens using a default/publicly known secret.
-  - **Root cause:** Default secret fallback in code and missing `JWT_SECRET` wiring in Terraform.
-  - **Resolution:**
-    - Removed hardcoded/default secret fallback in `backend/security.py` (`_get_jwt_secret()` now requires `JWT_SECRET` and raises `RuntimeError` if missing).
-    - Added `hashicorp/random` provider in `providers.tf` and `random_password.jwt_secret` (length 48) in `lambda_api.tf` to provision a strong secret without manual prompts.
-
-- **[BUG-003] Telemetry endpoint accepts requests without an API key** — **Status:** Resolved (2026-12-30)
-  - **Area:** `backend` (`config.py`) / `infra` (Terraform `lambda_api.tf`)
-  - **Symptom:** Requests without an API key header could reach the telemetry endpoint.
-  - **Root cause:** The fail-fast check for `IRRIGATION_API_KEY` in `config.py` was commented out, and Terraform did not inject `IRRIGATION_API_KEY` into Lambda.
-  - **Resolution:**
-    - Enabled and trimmed the fail-fast `IRRIGATION_API_KEY` check in `backend/config.py`.
-    - Added `variable "irrigation_api_key"`, `random_password.irrigation_api_key`, and `IRRIGATION_API_KEY` in `aws_lambda_function.api` environment variables in `infra/terraform_aws/lambda_api.tf`.
-    - Verified `401` without header and `200` with the provisioned `X-API-KEY` on `/PROD/api/v1/telemetry/`.
-
-- **[BUG-004] Environment variable name mismatch across Terraform and application code (`ACC` vs. `PROD` tables)**
-  - **Area:** `backend` / `infra` (Terraform)
-  - **Symptom:** `ACC` Lambda can end up using default table names (`users` and `zones`), touching production tables instead of isolated environment tables.
-  - **Root cause:** Terraform sets `USERS_TABLE` and `ZONES_TABLE`, while the application reads `DYNAMODB_TABLE_USERS` and `DYNAMODB_TABLE_ZONES`.
-  - **Fix:** Align environment variable names across Terraform and application code and verify `ACC` vs. `PROD` table bindings.
-
-- **[BUG-005] `_trim_old_zones` deletes zones globally across all users**
-  - **Area:** `backend` (zones repository/service)
-  - **Symptom:** Once total zones in the table exceed 30, the oldest zones are deleted across all users regardless of ownership.
-  - **Root cause:** Global table trim logic acts like a demo cap rather than a per-user/tenant policy.
-  - **Fix:** Scope cleanup/limits per user/tenant or adjust retention logic for multi-user behavior.
-
-- **[VIZ-003] Cloudflare DNS `CNAME` records and verification for `vizitka`**
-  - **Area:** `dns` / `vizitka`
-  - **Status:** Pending / verify configuration.
-  - **Notes:** Configure `@` (`velkorizov.com`) and `www` pointing to `*.cloudfront.net` (with appropriate CNAME flattening / proxy settings) and verify resolution and responses with `dig` and in the browser.
-
-- **[VIZ-004] Finalize `vizitka` content, assets, and routing polish**
-  - **Area:** `vizitka` / `infra`
-  - **Status:** In progress.
-  - **Notes:** Complete remaining content/asset updates on the portfolio site and ensure any linked project/subdomain routes work cleanly end-to-end.
+- **[BUG-005] `_trim_old_zones` deletes zones globally across all users** — **Status:** Won't Fix / By Design (2026-12-30)
+  - **Area:** `backend` (`database/dynamo_repo.py`)
+  - **Symptom:** Once total zones exceed `MAX_ZONES`, the oldest zones are deleted across all users regardless of ownership.
+  - **Context:** Intentional cost-control cap to avoid paying for stale records in a personal/low-cost deployment.
+  - **Resolution:** Kept global trim behavior as designed; documented in `README.md`.
 
 ---
 
@@ -105,4 +71,18 @@ Tracking document for open issues, security/hardware risks, and pending setup it
 
 ## 🟢 Fixed
 
-- *(Move resolved items here with date and commit/PR reference as they are fixed.)*
+- **[BUG-001] IDOR in zone `delete` and `toggle` routes** — **Fixed:** 2026-12-30
+  - **Area:** `backend` (`routers/zones.py`, `database/postgres_repo.py`, `database/dynamo_repo.py`)
+  - **Resolution:** Enforced `owner=current_user` across routes and repositories; added router isolation tests in `tests/test_zones.py`.
+
+- **[BUG-002] Potential publicly known JWT secret in Lambda** — **Fixed:** 2026-12-30
+  - **Area:** `backend` (`security.py`) / `infra` (Terraform `providers.tf`, `lambda_api.tf`)
+  - **Resolution:** Removed hardcoded fallback in `_get_jwt_secret()` and provisioned `random_password.jwt_secret` in Terraform.
+
+- **[BUG-003] Telemetry endpoint accepts requests without an API key** — **Fixed:** 2026-12-30
+  - **Area:** `backend` (`config.py`) / `infra` (Terraform `lambda_api.tf`)
+  - **Resolution:** Enabled fail-fast `IRRIGATION_API_KEY` validation, injected it via Terraform, and verified `401` without key / `200` with key on `/PROD/api/v1/telemetry/`.
+    
+- **[BUG-004] Environment variable name mismatch across Terraform and application code (`ACC` vs. `PROD` tables)** — **Fixed:** 2026-12-30
+  - **Area:** `backend` (`database/dynamo_repo.py`) / `infra` (Terraform `lambda_api.tf`)
+  - **Resolution:** Updated `aws_lambda_function.api` environment variables in `lambda_api.tf` to `DYNAMODB_TABLE_USERS` and `DYNAMODB_TABLE_ZONES` to match `DynamoUserRepository` and `DynamoZoneRepository`.

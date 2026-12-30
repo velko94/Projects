@@ -84,8 +84,8 @@ resource "aws_lambda_function" "api" {
   environment {
     variables = {
       DB_TYPE      = "dynamo"
-      USERS_TABLE  = aws_dynamodb_table.users.name
-      ZONES_TABLE  = aws_dynamodb_table.zones.name
+      DYNAMODB_TABLE_USERS = aws_dynamodb_table.users.name
+      DYNAMODB_TABLE_ZONES = aws_dynamodb_table.zones.name
       CORS_ORIGINS = join(",", var.cors_origins) # [CORS] Comma-separated list read by FastAPI middleware
       JWT_SECRET   = var.jwt_secret != "" ? var.jwt_secret : random_password.jwt_secret.result
       IRRIGATION_API_KEY = var.irrigation_api_key != "" ? var.irrigation_api_key : random_password.irrigation_api_key.result
