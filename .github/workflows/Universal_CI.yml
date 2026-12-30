@@ -170,7 +170,6 @@ jobs:
         run: |
           JS_FILES=$(find . -maxdepth 5 -name "*.js" -not -path "*/node_modules/*" -not -path "*/.*" || true)
           if [ -n "$JS_FILES" ]; then
-            npm install --no-save --prefix /tmp/lint-tools eslint @eslint/js
             ln -sfn /tmp/lint-tools/node_modules node_modules
             trap 'rm -f node_modules' EXIT
             ./node_modules/.bin/eslint --config eslint.config.mjs $JS_FILES
